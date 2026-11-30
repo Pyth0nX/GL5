@@ -36,10 +36,27 @@ public class NPCData : IInteractable
     public event System.Action InteractionStarted;
     public event System.Action InteractionEnded;
 
+    private void NormalizeTalkInteractMessage()
+    {
+        if (string.IsNullOrWhiteSpace(_interactMessage))
+        {
+            _interactMessage = "talk";
+            return;
+        }
+
+        string trimmed = _interactMessage.Trim();
+        if (trimmed.StartsWith("Talk to", System.StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("Press [E] to talk to", System.StringComparison.OrdinalIgnoreCase))
+        {
+            _interactMessage = "talk";
+        }
+    }
+
     protected override void Awake()
     {
         base.Awake();
         AutoConfigureClassroomNPC();
+        NormalizeTalkInteractMessage();
         RegisterCustomNameBoxColorIfEnabled();
     }
 
@@ -119,12 +136,34 @@ public class NPCData : IInteractable
         if (ObjectivesManager.Instance != null && ObjectivesManager.Instance.GetCurrentObjective() != null)
         {
             string ev = ObjectivesManager.Instance.GetCurrentObjective().EventToListen();
-            if (ev == "SchoolClassFinished" || ev == "SchoolEncounterComplete" || ev == "Day1_GoToSchool")
+            if (ev == "SchoolClassFinished" ||
+                ev == "SchoolEncounterComplete" ||
+                ev == "Day1_GoToSchool")
             {
                 return false;
             }
 
-            if (ev == "Day1_ComebackHome" || ev == "D1_StudentConnectOverheard")
+            if (ev == "Day1_ComebackHome" ||
+                ev == "D1_StudentConnectOverheard" ||
+                ev == "D1_StudentConnectConversationComplete" ||
+                ev == "D1_ConnectDownloaded" ||
+                ev == "D1_Profile_End" ||
+                ev == "D3_Lunch_End" ||
+                ev == "D4_ClassMessage_End")
+            {
+                return true;
+            }
+        }
+        else if (ObjectivesManager.Instance != null &&
+                 string.Equals(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, "School", System.StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (DecisionDataManager.Instance != null)
+        {
+            int day = DayManager.Instance != null ? DayManager.Instance.GetCurrentDay() : 1;
+            if (DecisionDataManager.Instance.GetIntVariable($"SchoolClassFinished_Day{day}", 0) > 0)
             {
                 return true;
             }
@@ -136,6 +175,8 @@ public class NPCData : IInteractable
     private void OnSchoolClassFinished()
     {
         _isClassFinishedToday = true;
+        int day = DayManager.Instance != null ? DayManager.Instance.GetCurrentDay() : 1;
+        DecisionDataManager.Instance?.SetOrAddIntVariable($"SchoolClassFinished_Day{day}", 1, "School class finished for current day");
         int afterNode = ResolveDayAfterClassNodeId();
         if (!string.IsNullOrEmpty(_characterName) && afterNode >= 0 && MessagesManager.Instance != null)
         {
@@ -315,10 +356,7 @@ public class NPCData : IInteractable
             }
         }
 
-        if (string.IsNullOrEmpty(_interactMessage))
-        {
-            _interactMessage = "Talk to " + _characterName;
-        }
+        NormalizeTalkInteractMessage();
 
         if (string.IsNullOrEmpty(_notAvailableMessage))
         {
@@ -328,11 +366,11 @@ public class NPCData : IInteractable
         if (string.IsNullOrWhiteSpace(_standaloneDialogue) &&
             _disableEvents != null &&
             _disableEvents.Contains("SchoolEncounterComplete") &&
-            ObjectivesManager.Instance != null &&
-            ObjectivesManager.Instance.GetCurrentObjective() != null)
+            ObjectivesManager.Instance != null)
         {
-            bool awaitingSchoolEncounter =
-                ObjectivesManager.Instance.GetCurrentObjective().EventToListen() == "SchoolEncounterComplete";
+            Objective currentObj = ObjectivesManager.Instance.GetCurrentObjective();
+            bool awaitingSchoolEncounter = currentObj != null &&
+                currentObj.EventToListen() == "SchoolEncounterComplete";
             if (!awaitingSchoolEncounter)
             {
                 _canInteract = false;

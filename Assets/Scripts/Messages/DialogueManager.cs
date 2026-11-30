@@ -36,6 +36,7 @@ public class DialogueManager : MonoBehaviour
     private CanvasGroup _dialogueCanvasGroup;
     private bool _standaloneMonologueActive;
     private Action _standaloneMonologueClosed;
+    private bool _disabledMovementForStandalone;
     private Canvas _dialogueCanvas;
     private bool _previousOverrideSorting;
     private int _previousSortingOrder;
@@ -261,6 +262,7 @@ public class DialogueManager : MonoBehaviour
         }
 
         _dialogueBox.SetActive(true);
+        _disabledMovementForStandalone = InputManager.Instance != null && InputManager.Instance.IsMovementMapEnabled;
         if (InputManager.Instance != null)
         {
             InputManager.Instance.DisableMovementMap();
@@ -344,10 +346,13 @@ public class DialogueManager : MonoBehaviour
         }
 
         Action closed = _standaloneMonologueClosed;
+        bool shouldRestore = _disabledMovementForStandalone;
         _standaloneMonologueClosed = null;
+        _disabledMovementForStandalone = false;
         InputManager.Instance?.SuppressInteract();
         InputManager.Instance?.ConsumeDialogueAdvance(0.2f, 3);
         closed?.Invoke();
+        RestoreMovementAfterStandaloneIfAllowed(shouldRestore);
     }
 
     private void EndDialogue()
@@ -542,6 +547,7 @@ public class DialogueManager : MonoBehaviour
         _isEndNode = false;
         _standaloneMonologueActive = false;
         _standaloneMonologueClosed = null;
+        _disabledMovementForStandalone = false;
         SetHasActiveDecision(false);
         SetChoiceMode(false);
 
@@ -612,12 +618,55 @@ public class DialogueManager : MonoBehaviour
             MessagesManager.Instance?.GetOptionsChanger()?.ActiveDecisionsPanel(false);
 
             Action closed = _standaloneMonologueClosed;
+            bool shouldRestore = _disabledMovementForStandalone;
             _standaloneMonologueClosed = null;
+            _disabledMovementForStandalone = false;
             closed?.Invoke();
+            RestoreMovementAfterStandaloneIfAllowed(shouldRestore);
         }
         finally
         {
             _closingForIdleSafeguard = false;
+        }
+    }
+
+    private void RestoreMovementAfterStandaloneIfAllowed(bool shouldRestore)
+    {
+        if (IsDialogueActive || _standaloneMonologueActive)
+        {
+            return;
+        }
+
+        if (TransitionManager.Instance != null && TransitionManager.Instance.IsTransitioning)
+        {
+            return;
+        }
+
+        if (DebugCampaignPanelUI.Instance != null && DebugCampaignPanelUI.Instance.IsOpen)
+        {
+            return;
+        }
+
+        if (ScenarioSystemUI.Instance != null && ScenarioSystemUI.Instance.IsVisible)
+        {
+            return;
+        }
+
+        if (UIManager.Instance != null &&
+            (UIManager.Instance.GetCurrentState() != UIState.DEFAULT || UIManager.Instance.IsScenarioSystemOpen))
+        {
+            return;
+        }
+
+        PlayerStateMachine playerState = FindAnyObjectByType<PlayerStateMachine>();
+        if (playerState != null && playerState.IsPhoneOpen())
+        {
+            return;
+        }
+
+        if (shouldRestore || (UIManager.Instance != null && UIManager.Instance.GetCurrentState() == UIState.DEFAULT))
+        {
+            InputManager.Instance?.EnableMovementMap();
         }
     }
 

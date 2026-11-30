@@ -44,7 +44,7 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
     [SerializeField] private Color _untakenArrowColor = new Color(0.45f, 0.45f, 0.50f, 0.58f);   // Muted Grey (Undiscovered)
     [SerializeField] private Color _dividerColor = new Color(0.85f, 0.85f, 0.88f, 0.55f);
 
-    [Header("Custom Visual Sprites (Optional — falls back to procedural generation if null)")]
+    [Header("Custom Visual Sprites (Optional - falls back to procedural generation if null)")]
     [Tooltip("Optional custom sprite for nodes representing decisions taken. If unassigned, procedural rounded rect is used.")]
     [SerializeField] private Sprite _customTakenNodeSprite;
 
@@ -57,7 +57,7 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
     [Tooltip("Optional custom sprite for the node when hovered by mouse.")]
     [SerializeField] private Sprite _customHoverNodeSprite;
 
-    [Header("Custom Arrow Sprites (Per Path State — points right +X)")]
+    [Header("Custom Arrow Sprites (Per Path State - points right +X)")]
     [Tooltip("Custom single-piece arrow sprite for paths taken in the CURRENT playthrough.")]
     [SerializeField] private Sprite _customTakenArrowSprite;
 
@@ -1383,9 +1383,9 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         _headerSummaryText.fontSize = 18f;
         _headerSummaryText.color = Color.white;
         _headerSummaryText.alignment = TextAlignmentOptions.MidlineLeft;
-        _headerSummaryText.text = "SCENARIO SYSTEM — NARRATIVE PATH SUMMARY";
+        _headerSummaryText.text = "SCENARIO SYSTEM: NARRATIVE PATH SUMMARY";
 
-        // Header Action Buttons (Reset View, Main Menu, Close — no Option A mode toggle)
+        // Header Action Buttons (Reset View, Main Menu, Close - no Option A mode toggle)
         _resetViewButton = CreateHeaderButton(
             headerObj.transform,
             "ResetViewButton",

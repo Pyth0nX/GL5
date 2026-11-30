@@ -48,7 +48,7 @@ public class StudentGroupConnectEncounter : IInteractable
     protected override void Awake()
     {
         _canInteract = false;
-        _interactMessage = "Talk to students";
+        _interactMessage = "talk";
         _notAvailableMessage = "The students are busy talking.";
 
         if (_overhearTrigger == null)
@@ -140,7 +140,19 @@ public class StudentGroupConnectEncounter : IInteractable
         if (!IsDayOne() || ObjectivesManager.Instance == null) return;
 
         Objective active = ObjectivesManager.Instance.GetCurrentObjective();
-        if (active == null) return;
+        if (active == null)
+        {
+            bool profileDone = UIManager.Instance != null && UIManager.Instance.IsConnectProfileCreated;
+            _encounterArmed = false;
+            _overheard = true;
+            _encounterComplete = true;
+            if (_overhearTrigger != null) _overhearTrigger.enabled = false;
+            SetCanInteract(false);
+            ResolveExitDoor();
+            if (profileDone) _exitDoor?.EnableInteraction();
+            else _exitDoor?.DisableInteraction();
+            return;
+        }
 
         int id = active.Id();
         if (id == 5)
@@ -156,13 +168,14 @@ public class StudentGroupConnectEncounter : IInteractable
             SetCanInteract(true);
             _exitDoor?.DisableInteraction();
         }
-        else if (id == 39 || id == 40)
+        else if (id == 40)
         {
             _encounterArmed = false;
             _overheard = true;
             _encounterComplete = true;
             if (_overhearTrigger != null) _overhearTrigger.enabled = false;
             SetCanInteract(false);
+            ResolveExitDoor();
             _exitDoor?.DisableInteraction();
         }
         else if (id == 38)

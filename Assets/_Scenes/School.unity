@@ -6608,7 +6608,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCData
   _canInteract: 1
-  _interactMessage: Talk to Liam
+  _interactMessage: talk
   _notAvailableMessage: 
   _availableColor: {r: 0.2, g: 0.85, b: 0.2, a: 1}
   _notAvailableColor: {r: 0.85, g: 0.2, b: 0.2, a: 1}
@@ -13985,7 +13985,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ClassDesk
   _canInteract: 0
-  _interactMessage: Sit at your desk and attend class
+  _interactMessage: interact to attend classes
   _notAvailableMessage: Classes haven't started yet
   _availableColor: {r: 0.2, g: 0.85, b: 0.2, a: 1}
   _notAvailableColor: {r: 0.85, g: 0.2, b: 0.2, a: 1}
@@ -20527,7 +20527,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCData
   _canInteract: 1
-  _interactMessage: Talk to Mr. Henderson
+  _interactMessage: talk
   _notAvailableMessage: 
   _availableColor: {r: 0.2, g: 0.85, b: 0.2, a: 1}
   _notAvailableColor: {r: 0.85, g: 0.2, b: 0.2, a: 1}
@@ -77937,7 +77937,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCData
   _canInteract: 1
-  _interactMessage: Talk to Leo
+  _interactMessage: talk
   _notAvailableMessage: 
   _availableColor: {r: 0.2, g: 0.85, b: 0.2, a: 1}
   _notAvailableColor: {r: 0.85, g: 0.2, b: 0.2, a: 1}
@@ -92728,7 +92728,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCData
   _canInteract: 1
-  _interactMessage: Talk to Mia
+  _interactMessage: talk
   _notAvailableMessage: 
   _availableColor: {r: 0.2, g: 0.85, b: 0.2, a: 1}
   _notAvailableColor: {r: 0.85, g: 0.2, b: 0.2, a: 1}
@@ -98527,7 +98527,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCData
   _canInteract: 1
-  _interactMessage: Talk to Mr. Henderson
+  _interactMessage: talk
   _notAvailableMessage: 
   _availableColor: {r: 0.2, g: 0.85, b: 0.2, a: 1}
   _notAvailableColor: {r: 0.85, g: 0.2, b: 0.2, a: 1}
@@ -102449,7 +102449,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StudentGroupConnectEncounter
   _canInteract: 0
-  _interactMessage: Talk to students
+  _interactMessage: talk
   _notAvailableMessage: The students are busy talking.
   _availableColor: {r: 0.2, g: 0.85, b: 0.2, a: 1}
   _notAvailableColor: {r: 0.85, g: 0.2, b: 0.2, a: 1}
@@ -105579,7 +105579,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ClassDesk
   _canInteract: 0
-  _interactMessage: Sit at your desk and attend class
+  _interactMessage: interact to attend classes
   _notAvailableMessage: Classes haven't started yet
   _availableColor: {r: 0.2, g: 0.85, b: 0.2, a: 1}
   _notAvailableColor: {r: 0.85, g: 0.2, b: 0.2, a: 1}
@@ -121338,7 +121338,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCData
   _canInteract: 1
-  _interactMessage: Talk to Ethan
+  _interactMessage: talk
   _notAvailableMessage: 
   _availableColor: {r: 0.2, g: 0.85, b: 0.2, a: 1}
   _notAvailableColor: {r: 0.85, g: 0.2, b: 0.2, a: 1}
@@ -121522,7 +121522,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCData
   _canInteract: 1
-  _interactMessage: Talk to Chloe
+  _interactMessage: talk
   _notAvailableMessage: 
   _availableColor: {r: 0.2, g: 0.85, b: 0.2, a: 1}
   _notAvailableColor: {r: 0.85, g: 0.2, b: 0.2, a: 1}

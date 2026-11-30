@@ -399,6 +399,50 @@ public static class ScenarioDataCollector
     public static string MakeEdgeKey(string fromKey, string toKey) => $"{fromKey}->{toKey}";
 
     /// <summary>
+    /// Returns true if the specified NarrativeNode ID is one of the 13 canonical campaign decision nodes.
+    /// </summary>
+    public static bool IsCanonicalDecisionNodeId(int nodeId)
+    {
+        for (int i = 0; i < CampaignSpecs.Length; i++)
+        {
+            if (CampaignSpecs[i].nodeId == nodeId)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool IsExtraNodeEligibleForScenarioTree(
+        int nodeId,
+        NarrativeNode node,
+        IReadOnlyDictionary<int, NarrativeNode> allNodes,
+        Dictionary<int, ScenarioNodeOverride> overrideMap)
+    {
+        if (node == null || !node.HasOptions() || node.Options() == null || node.Options().Length == 0)
+        {
+            return false;
+        }
+
+        if (!ShouldShowNodeInScenarioTree(nodeId, allNodes, overrideMap))
+        {
+            return false;
+        }
+
+        // Defensive guard: conversational TwoOptions / FreeText glue nodes must never spawn generic "Decision #N" columns.
+        if (node.ResponseMode() != PhoneResponseMode.DecisionOverlay)
+        {
+            ScenarioOverridePair extraOverride = GetNodeLevelOverride(nodeId, node, overrideMap);
+            if (string.IsNullOrWhiteSpace(extraOverride.title))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Returns true if the specified NarrativeNode ID is one of the canonical campaign ending nodes.
     /// </summary>
     public static bool IsCanonicalEndingNodeId(int nodeId)
@@ -511,7 +555,8 @@ public static class ScenarioDataCollector
             foreach (KeyValuePair<int, NarrativeNode> kvp in allNodes)
             {
                 NarrativeNode node = kvp.Value;
-                if (node == null || counted.Contains(node.ID()) || !node.HasOptions() || !node.ShowInScenarioTree())
+                if (node == null || counted.Contains(node.ID()) ||
+                    !IsExtraNodeEligibleForScenarioTree(node.ID(), node, allNodes, null))
                 {
                     continue;
                 }
@@ -545,10 +590,15 @@ public static class ScenarioDataCollector
             return 0f;
         }
 
+        if (allNodes == null && MessagesManager.Instance != null)
+        {
+            allNodes = MessagesManager.Instance.GetAllNarrativeNodes();
+        }
+
         HashSet<string> uniqueDiscoverables = new HashSet<string>(StringComparer.Ordinal);
         foreach (string key in discoveredKeys)
         {
-            if (IsDiscoverableKey(key))
+            if (IsDiscoverableKey(key, allNodes))
             {
                 uniqueDiscoverables.Add(key);
             }
@@ -611,7 +661,8 @@ public static class ScenarioDataCollector
             }
             else if (variable.name.StartsWith("Scenario_Node_", StringComparison.Ordinal) &&
                      int.TryParse(variable.name.Substring("Scenario_Node_".Length), out int nodeId) &&
-                     intVal >= 0)
+                     intVal >= 0 &&
+                     IsCanonicalDecisionNodeId(nodeId))
             {
                 destinationKeys.Add(MakeDecisionNodeKey(nodeId, intVal));
             }
@@ -623,9 +674,38 @@ public static class ScenarioDataCollector
         }
     }
 
-    private static bool IsDiscoverableKey(string key)
+    private static bool IsDiscoverableKey(string key, IReadOnlyDictionary<int, NarrativeNode> allNodes = null)
     {
-        return !string.IsNullOrEmpty(key) && (key[0] == 'N' || key[0] == 'E');
+        if (string.IsNullOrEmpty(key))
+        {
+            return false;
+        }
+
+        if (key[0] == 'E')
+        {
+            return int.TryParse(key.Substring(1), out int endingId) && IsCanonicalEndingNodeId(endingId);
+        }
+
+        if (key[0] == 'N')
+        {
+            int sep = key.IndexOf("_O", StringComparison.Ordinal);
+            if (sep <= 1 || !int.TryParse(key.Substring(1, sep - 1), out int nodeId))
+            {
+                return false;
+            }
+
+            if (IsCanonicalDecisionNodeId(nodeId))
+            {
+                return true;
+            }
+
+            if (allNodes != null && allNodes.TryGetValue(nodeId, out NarrativeNode extraNode) && extraNode != null)
+            {
+                return IsExtraNodeEligibleForScenarioTree(nodeId, extraNode, allNodes, null);
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -668,7 +748,7 @@ public static class ScenarioDataCollector
             {
                 NarrativeNode n = kvp.Value;
                 if (n == null || canonicalIds.Contains(n.ID())) continue;
-                if (n.HasOptions() && n.Options() != null && n.Options().Length > 0 && n.ShowInScenarioTree())
+                if (IsExtraNodeEligibleForScenarioTree(n.ID(), n, allNodes, null))
                 {
                     extraIds.Add(n.ID());
                 }
@@ -967,12 +1047,9 @@ public static class ScenarioDataCollector
                     continue;
                 }
 
-                if (node.HasOptions() && node.Options() != null && node.Options().Length > 0)
+                if (IsExtraNodeEligibleForScenarioTree(node.ID(), node, allNodes, overrideMap))
                 {
-                    if (ShouldShowNodeInScenarioTree(node.ID(), allNodes, overrideMap))
-                    {
-                        extraNodeIds.Add(node.ID());
-                    }
+                    extraNodeIds.Add(node.ID());
                 }
             }
 
@@ -1362,9 +1439,9 @@ public static class ScenarioDataCollector
         string label = !string.IsNullOrWhiteSpace(ov.title) ? ov.title : spec.defaultLabel;
         string annotation = !string.IsNullOrWhiteSpace(ov.annotation) ? ov.annotation : spec.defaultAnnotation;
 
-        if (string.IsNullOrWhiteSpace(ov.annotation) && endingNode != null && endingNode.Dialogues() != null && endingNode.Dialogues().Count > 1)
+        if (string.IsNullOrWhiteSpace(ov.annotation) && endingNode != null && endingNode.Dialogues() != null && endingNode.Dialogues().Count > 0)
         {
-            string summaryLine = endingNode.Dialogues()[1].Content();
+            string summaryLine = endingNode.Dialogues()[0].Content();
             if (!string.IsNullOrWhiteSpace(summaryLine))
             {
                 annotation = $"{spec.defaultAnnotation}\n\n\"{summaryLine}\"";

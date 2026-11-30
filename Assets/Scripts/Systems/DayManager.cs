@@ -445,6 +445,10 @@ public class DayManager : MonoBehaviour
 
         if (targetDay >= 2)
         {
+            DecisionDataManager.Instance?.SetOrAddIntVariable(
+                DialogueButton.FreeTextTutorialCompletedKey,
+                1,
+                "Skipped past Day 1 free-text tutorial");
             UIManager.Instance?.ApplyCompletedConnectSetupForTestSkip();
             RebuildTestSkipHistories(targetDay, route);
 
@@ -579,14 +583,30 @@ public class DayManager : MonoBehaviour
 
             if (route7 == TestRoute.Safe)
             {
-                MessagesManager.Instance.AppendTestSkipHistory(
-                    "Noah", 3, 29, 31, 32, choice6Node, 36, choice7Node);
+                if (route6 == TestRoute.Safe)
+                {
+                    MessagesManager.Instance.AppendTestSkipHistory(
+                        "Noah", 3, 29, 31, 32, 33, 375, 376, 377, 36, choice7Node);
+                }
+                else
+                {
+                    MessagesManager.Instance.AppendTestSkipHistory(
+                        "Noah", 3, 29, 31, 32, choice6Node, 36, choice7Node);
+                }
             }
             else
             {
                 int choice8Node = RouteNode(route8, 41, 42, 43);
-                MessagesManager.Instance.AppendTestSkipHistory(
-                    "Noah", 3, 29, 31, 32, choice6Node, 36, choice7Node, 40, choice8Node);
+                if (route6 == TestRoute.Safe)
+                {
+                    MessagesManager.Instance.AppendTestSkipHistory(
+                        "Noah", 3, 29, 31, 32, 33, 375, 376, 377, 36, choice7Node, 40, choice8Node);
+                }
+                else
+                {
+                    MessagesManager.Instance.AppendTestSkipHistory(
+                        "Noah", 3, 29, 31, 32, choice6Node, 36, choice7Node, 40, choice8Node);
+                }
             }
 
             MessagesManager.Instance.AppendTestSkipHistory("Unknown", 3, 44);
@@ -652,10 +672,15 @@ public class DayManager : MonoBehaviour
                 if (route7 == TestRoute.Safe)
                 {
                     SetContactState("Noah", 37);
+                    MessagesManager.SetContactBlocked("Noah", true);
                 }
                 else
                 {
                     SetContactState("Noah", RouteNode(route8, 41, 42, 43));
+                    if (route8 == TestRoute.Safe || route8 == TestRoute.Neutral)
+                    {
+                        MessagesManager.SetContactBlocked("Noah", true);
+                    }
                 }
                 SetContactState("Unknown", 44);
                 break;

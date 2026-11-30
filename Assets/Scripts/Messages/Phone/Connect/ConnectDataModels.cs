@@ -1,5 +1,28 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+
+[Serializable]
+public class ConnectCommentData
+{
+    public string commentId = string.Empty;
+    public string authorName = string.Empty;
+    public string authorHandle = string.Empty;
+    public string text = string.Empty;
+    public string timestampLabel = string.Empty;
+
+    public ConnectCommentData Clone()
+    {
+        return new ConnectCommentData
+        {
+            commentId = commentId ?? string.Empty,
+            authorName = authorName ?? string.Empty,
+            authorHandle = authorHandle ?? string.Empty,
+            text = text ?? string.Empty,
+            timestampLabel = timestampLabel ?? string.Empty
+        };
+    }
+}
 
 public enum ConnectTab
 {
@@ -56,11 +79,24 @@ public class ConnectPostData
     public int likesCount = 0;
     public int commentsCount = 0;
     public string topCommentPreview = string.Empty;
+    public List<ConnectCommentData> comments = new List<ConnectCommentData>();
     public int dayPosted = 1;
     public bool isDeleted = false;
 
     public ConnectPostData Clone()
     {
+        List<ConnectCommentData> copiedComments = new List<ConnectCommentData>();
+        if (comments != null)
+        {
+            for (int i = 0; i < comments.Count; i++)
+            {
+                if (comments[i] != null)
+                {
+                    copiedComments.Add(comments[i].Clone());
+                }
+            }
+        }
+
         return new ConnectPostData
         {
             postId = postId ?? string.Empty,
@@ -71,6 +107,7 @@ public class ConnectPostData
             likesCount = likesCount,
             commentsCount = commentsCount,
             topCommentPreview = topCommentPreview ?? string.Empty,
+            comments = copiedComments,
             dayPosted = dayPosted,
             isDeleted = isDeleted
         };

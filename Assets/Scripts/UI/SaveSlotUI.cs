@@ -151,9 +151,15 @@ public class SaveSlotUI : MonoBehaviour
                 ? metadata.playerName
                 : PlayerNameService.DefaultPlayerName;
 
-            string displayObjective = !string.IsNullOrWhiteSpace(metadata.currentObjective)
+            bool isStaleTutorialObjectiveOnLaterDay =
+                metadata.currentDay >= 2 &&
+                !string.IsNullOrWhiteSpace(metadata.currentObjective) &&
+                (metadata.currentObjective.StartsWith("Check your messages.", System.StringComparison.OrdinalIgnoreCase) ||
+                 metadata.currentObjective.StartsWith("Pick your things to go to school", System.StringComparison.OrdinalIgnoreCase));
+
+            string displayObjective = !string.IsNullOrWhiteSpace(metadata.currentObjective) && !isStaleTutorialObjectiveOnLaterDay
                 ? PlayerNameService.FormatText(metadata.currentObjective, slotPlayerName)
-                : _fallbackOccupiedText;
+                : FormatFreeTimeFallback(metadata);
 
             if (_timestampText != null)
             {
@@ -168,6 +174,7 @@ public class SaveSlotUI : MonoBehaviour
 
             if (_statusOrObjectiveText != null)
             {
+                ConfigureObjectiveLabelLayout();
                 _statusOrObjectiveText.text = displayObjective;
             }
 
@@ -183,10 +190,39 @@ public class SaveSlotUI : MonoBehaviour
         UpdateDeleteButtonState(isOccupied);
     }
 
+    private static string FormatFreeTimeFallback(SaveSlotMetadata metadata)
+    {
+        if (metadata == null)
+        {
+            return "Continue Game";
+        }
+
+        int day = Mathf.Max(1, metadata.currentDay);
+        string location = string.Equals(metadata.sceneName, "School", System.StringComparison.OrdinalIgnoreCase)
+            ? "At School"
+            : "At Home";
+        return $"Day {day} - {location}";
+    }
+
+    private void ConfigureObjectiveLabelLayout()
+    {
+        if (_statusOrObjectiveText == null)
+        {
+            return;
+        }
+
+        _statusOrObjectiveText.textWrappingMode = TextWrappingModes.Normal;
+        _statusOrObjectiveText.overflowMode = TextOverflowModes.Ellipsis;
+        _statusOrObjectiveText.enableAutoSizing = true;
+        _statusOrObjectiveText.fontSizeMin = 13f;
+        _statusOrObjectiveText.fontSizeMax = 17f;
+    }
+
     private void EnsureDiscoveryLabel()
     {
         if (_discoveryPercentageText != null)
         {
+            ApplyDiscoveryLabelLayout(_discoveryPercentageText);
             return;
         }
 
@@ -196,6 +232,7 @@ public class SaveSlotUI : MonoBehaviour
             _discoveryPercentageText = existing.GetComponent<TMP_Text>();
             if (_discoveryPercentageText != null)
             {
+                ApplyDiscoveryLabelLayout(_discoveryPercentageText);
                 return;
             }
         }
@@ -208,13 +245,6 @@ public class SaveSlotUI : MonoBehaviour
         labelObj.layer = gameObject.layer;
         labelObj.transform.SetParent(targetParent, false);
 
-        RectTransform rt = labelObj.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(1f, 0f);
-        rt.anchorMax = new Vector2(1f, 0f);
-        rt.pivot = new Vector2(1f, 0f);
-        rt.anchoredPosition = new Vector2(-115f, 10f);
-        rt.sizeDelta = new Vector2(190f, 24f);
-
         TextMeshProUGUI tmp = labelObj.GetComponent<TextMeshProUGUI>();
         if (_timestampText != null && _timestampText.font != null)
         {
@@ -225,13 +255,30 @@ public class SaveSlotUI : MonoBehaviour
             tmp.font = _statusOrObjectiveText.font;
         }
 
-        tmp.fontSize = 14f;
-        tmp.fontStyle = FontStyles.Bold;
-        tmp.color = new Color(0.18f, 0.45f, 0.36f, 1f);
-        tmp.alignment = TextAlignmentOptions.MidlineRight;
-        tmp.raycastTarget = false;
-
+        ApplyDiscoveryLabelLayout(tmp);
         _discoveryPercentageText = tmp;
+    }
+
+    private static void ApplyDiscoveryLabelLayout(TMP_Text label)
+    {
+        if (label == null)
+        {
+            return;
+        }
+
+        RectTransform rt = label.rectTransform;
+        rt.anchorMin = new Vector2(1f, 1f);
+        rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(1f, 1f);
+        rt.anchoredPosition = new Vector2(-115f, -24f);
+        rt.sizeDelta = new Vector2(180f, 17f);
+
+        label.fontSize = 12.5f;
+        label.fontStyle = FontStyles.Bold;
+        label.color = new Color(0.18f, 0.45f, 0.36f, 1f);
+        label.alignment = TextAlignmentOptions.MidlineRight;
+        label.overflowMode = TextOverflowModes.Ellipsis;
+        label.raycastTarget = false;
     }
 
     /// <summary>

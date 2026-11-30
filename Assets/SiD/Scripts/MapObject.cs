@@ -94,9 +94,9 @@ public class MapObject : IInteractable
 
     private void SyncWithCurrentObjective(Objective objective, int currentProgress)
     {
-        if (!IsSchoolTravelExitDoor() || objective == null) return;
+        if (!IsSchoolTravelExitDoor()) return;
 
-        bool canLeaveSchoolNow = objective.EventToListen() == "Day1_ComebackHome";
+        bool canLeaveSchoolNow = objective != null && objective.EventToListen() == "Day1_ComebackHome";
         _canInteract = canLeaveSchoolNow;
         UpdateHoveredOutlineColor();
     }

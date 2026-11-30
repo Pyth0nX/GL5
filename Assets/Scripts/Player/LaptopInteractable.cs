@@ -158,16 +158,17 @@ public class LaptopInteractable : IInteractable
             }
         }
 
-        EventBus.Instance.Publish(preset.DayCompletionEvent);
+        DecisionDataManager.Instance?.SetOrAddIntVariable(
+            DialogueButton.FreeTextTutorialCompletedKey,
+            1,
+            "Skipped Day 1 free-text tutorial via laptop");
 
         if (ObjectivesManager.Instance != null)
         {
-            ObjectivesManager.Instance.ForceSetObjective(preset.SleepObjectiveId);
+            ObjectivesManager.Instance.ClearCurrentObjective();
         }
-        else
-        {
-            EventBus.Instance.Publish("ForceSetObjective", preset.SleepObjectiveId);
-        }
+
+        EventBus.Instance.Publish(preset.DayCompletionEvent);
 
         EventBus.Instance.Publish("Laptop_DaySkipped", currentDay);
         UIManager.Instance?.ShowTemporaryMessage(

@@ -88,7 +88,10 @@ public class EncounterDoorBlocker : MonoBehaviour
     [Tooltip("When enabled, physical blocking only activates while the current objective listens to one of Required Objective Events.")]
     [SerializeField] private bool _requireMatchingObjective = true;
 
-    [SerializeField] private List<string> _requiredObjectiveEvents = new List<string> { "SchoolEncounterComplete" };
+    [SerializeField] private List<string> _requiredObjectiveEvents = new List<string>
+    {
+        "SchoolEncounterComplete"
+    };
 
     [Tooltip("EventBus events that unlock passage and separate the NPCs (e.g., SchoolEncounterComplete).")]
     [SerializeField] private List<string> _unlockEvents = new List<string> { "SchoolEncounterComplete" };

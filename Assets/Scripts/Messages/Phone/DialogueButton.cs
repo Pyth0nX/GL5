@@ -18,14 +18,24 @@ public class DialogueButton : MonoBehaviour
     private const float NpcMessageDelaySeconds = 1.0f;
     private const float ScriptedPlayerLineDelaySeconds = 0.25f;
     private const float PhoneAdvanceCooldownSeconds = 0.08f;
-    private const string FreeTextTutorialCompletedKey = "Tutorial_FreeTextKeyboardCompleted";
+    public const string FreeTextTutorialCompletedKey = "Tutorial_FreeTextKeyboardCompleted";
 
     private static readonly Color InputSurfaceColor = new Color(0.20f, 0.21f, 0.23f, 1f);
+    private static readonly Color InputHighlightSurfaceColor = new Color(0.27f, 0.36f, 0.31f, 1f);
     private static readonly Color InputTextColor = new Color(0.95f, 0.96f, 0.98f, 1f);
     private static readonly Color InputPlaceholderColor = new Color(0.74f, 0.78f, 0.84f, 0.85f);
     private static readonly Color InputActiveBorderColor = new Color(0.22f, 0.76f, 0.42f, 1f);
+    private static readonly Color InputHighlightBorderColor = new Color(0.45f, 0.96f, 0.65f, 1f);
     private static readonly Color InputBlockedBorderColor = new Color(0.55f, 0.58f, 0.62f, 1f);
+    private static readonly Vector2 InputDefaultOutlineDistance = new Vector2(1.5f, -1.5f);
+    private static readonly Vector2 InputHighlightOutlineDistance = new Vector2(3.2f, -3.2f);
     private static readonly Color SendActiveColor = Color.white;
+    private static readonly Color SendDisabledColor = new Color(0.65f, 0.65f, 0.70f, 0.5f);
+    private static readonly Color TutorialBannerBgColor = new Color(0.10f, 0.16f, 0.14f, 0.96f);
+    private static readonly Color TutorialBannerTextColor = new Color(0.90f, 0.98f, 0.93f, 1f);
+    private static readonly Color BlockedBannerBgColor = new Color(0.24f, 0.10f, 0.12f, 0.96f);
+    private static readonly Color BlockedBannerBorderColor = new Color(0.85f, 0.28f, 0.34f, 1f);
+    private static readonly Color BlockedBannerTextColor = new Color(1f, 0.88f, 0.90f, 1f);
     private static readonly Color OptionButtonColor = new Color(0.18f, 0.46f, 0.76f, 1f);
 
     private static readonly string[] BlockedSendMonologues =
@@ -62,7 +72,15 @@ public class DialogueButton : MonoBehaviour
     private TMP_FontAsset _sharedFont;
 
     private UnityEngine.UI.Outline _inputOutline;
+    private Image _inputBackgroundImage;
+    private Color _baseInputSurfaceColor = InputSurfaceColor;
+    private bool _hasBaseInputSurfaceColor;
+    private Coroutine _freeTextHighlightCoroutine;
+    private bool _wasFreeTextActive;
+    private int _lastHighlightedNodeId = -1;
     private GameObject _freeTextTutorialBanner;
+    private Image _freeTextTutorialBannerBg;
+    private UnityEngine.UI.Outline _freeTextTutorialBannerOutline;
     private TextMeshProUGUI _freeTextTutorialLabel;
     private bool _freeTextTutorialCompletedFallback;
 
@@ -111,6 +129,9 @@ public class DialogueButton : MonoBehaviour
         _isWaitingForTwoOptions = false;
         _narrationDialogueActive = false;
         _blockedMonologueActive = false;
+        StopFreeTextAttentionPulse(resetVisuals: true);
+        _wasFreeTextActive = false;
+        _lastHighlightedNodeId = -1;
         if (_freeTextTutorialBanner != null)
         {
             _freeTextTutorialBanner.SetActive(false);
@@ -128,6 +149,8 @@ public class DialogueButton : MonoBehaviour
         if (_inputField != null)
         {
             _inputField.onSubmit.RemoveListener(OnInputSubmit);
+            _inputField.onSelect.RemoveListener(OnInputSelected);
+            _inputField.onValueChanged.RemoveListener(OnInputValueChanged);
         }
 
         if (_modeBOption0Button != null)
@@ -411,6 +434,12 @@ public class DialogueButton : MonoBehaviour
             return;
         }
 
+        if (IsCurrentContactBlockedForInput())
+        {
+            ShowInnerMonologueLine("I blocked this account. There's nothing else to say.");
+            return;
+        }
+
         // If sending is not currently allowed (not the player's Mode A turn), trigger an inner monologue.
         if (!CanSendFreeTextNow())
         {
@@ -451,6 +480,7 @@ public class DialogueButton : MonoBehaviour
         }
 
         _isWaitingForFreeText = false;
+        StopFreeTextAttentionPulse(resetVisuals: true);
         _freeTextTutorialCompletedFallback = true;
         DecisionDataManager.Instance?.SetOrAddIntVariable(
             FreeTextTutorialCompletedKey,
@@ -779,12 +809,36 @@ public class DialogueButton : MonoBehaviour
             return false;
         }
 
+        // Only display keyboard tutorial hint during Day 1 initial tutorial messages.
+        if (DayManager.Instance != null && DayManager.Instance.GetCurrentDay() > 1)
+        {
+            return false;
+        }
+
+        if (ObjectivesManager.Instance != null && ObjectivesManager.Instance.GetCurrentObjectiveId() != 0)
+        {
+            return false;
+        }
+
         if (DecisionDataManager.Instance != null)
         {
             return DecisionDataManager.Instance.GetIntVariable(FreeTextTutorialCompletedKey, 0) <= 0;
         }
 
         return !_freeTextTutorialCompletedFallback;
+    }
+
+    private bool IsCurrentContactBlockedForInput()
+    {
+        if (MessagesManager.Instance == null)
+        {
+            return false;
+        }
+
+        Contact currentContact = MessagesManager.Instance.GetCurrentContact();
+        return currentContact != null &&
+               !currentContact.HasNewMessages() &&
+               MessagesManager.Instance.IsContactBlocked(currentContact.Name());
     }
 
     private void ShowFreeTextBar(bool activeForModeA)
@@ -799,51 +853,199 @@ public class DialogueButton : MonoBehaviour
             _twoOptionsContainer.SetActive(false);
         }
 
+        bool showBlocked = !activeForModeA && IsCurrentContactBlockedForInput();
+        bool showTutorial = activeForModeA && !showBlocked && ShouldShowFreeTextTutorialHint();
+
+        if (_inputField != null)
+        {
+            _inputField.interactable = !showBlocked;
+            if (showBlocked && !string.IsNullOrEmpty(_inputField.text))
+            {
+                _inputField.SetTextWithoutNotify(string.Empty);
+                UnfocusInputField();
+            }
+        }
+
         if (_sendButton != null)
         {
-            _sendButton.interactable = true;
+            _sendButton.interactable = !showBlocked;
         }
 
         if (_sendButtonImage != null)
         {
-            _sendButtonImage.color = SendActiveColor;
+            _sendButtonImage.color = showBlocked ? SendDisabledColor : SendActiveColor;
         }
 
         if (_sendButtonIconImage != null)
         {
-            _sendButtonIconImage.color = Color.white;
+            _sendButtonIconImage.color = showBlocked ? SendDisabledColor : Color.white;
         }
 
-        if (_inputOutline != null)
-        {
-            _inputOutline.effectColor = activeForModeA ? InputActiveBorderColor : InputBlockedBorderColor;
-        }
-
-        bool showTutorial = activeForModeA && ShouldShowFreeTextTutorialHint();
+        bool showBanner = showBlocked || showTutorial;
         if (_freeTextTutorialBanner != null)
         {
-            if (showTutorial && _freeTextTutorialLabel != null)
+            if (showBlocked)
             {
-                _freeTextTutorialLabel.text = _freeTextTutorialHintText;
+                if (_freeTextTutorialBannerBg != null) _freeTextTutorialBannerBg.color = BlockedBannerBgColor;
+                if (_freeTextTutorialBannerOutline != null) _freeTextTutorialBannerOutline.effectColor = BlockedBannerBorderColor;
+                if (_freeTextTutorialLabel != null)
+                {
+                    _freeTextTutorialLabel.text = "Blocked";
+                    _freeTextTutorialLabel.color = BlockedBannerTextColor;
+                }
+            }
+            else if (showTutorial)
+            {
+                if (_freeTextTutorialBannerBg != null) _freeTextTutorialBannerBg.color = TutorialBannerBgColor;
+                if (_freeTextTutorialBannerOutline != null) _freeTextTutorialBannerOutline.effectColor = InputActiveBorderColor;
+                if (_freeTextTutorialLabel != null)
+                {
+                    _freeTextTutorialLabel.text = _freeTextTutorialHintText;
+                    _freeTextTutorialLabel.color = TutorialBannerTextColor;
+                }
             }
 
-            if (_freeTextTutorialBanner.activeSelf != showTutorial)
+            if (_freeTextTutorialBanner.activeSelf != showBanner)
             {
-                _freeTextTutorialBanner.SetActive(showTutorial);
+                _freeTextTutorialBanner.SetActive(showBanner);
             }
         }
 
         if (_placeholderText != null)
         {
-            _placeholderText.text = showTutorial && !string.IsNullOrWhiteSpace(_tutorialPlaceholderPrompt)
-                ? _tutorialPlaceholderPrompt
-                : _defaultPlaceholderPrompt;
+            if (showBlocked)
+            {
+                _placeholderText.text = "You blocked this contact.";
+            }
+            else if (showTutorial && !string.IsNullOrWhiteSpace(_tutorialPlaceholderPrompt))
+            {
+                _placeholderText.text = _tutorialPlaceholderPrompt;
+            }
+            else
+            {
+                _placeholderText.text = _defaultPlaceholderPrompt;
+            }
             _placeholderText.fontSize = _placeholderFontSize;
         }
+
+        if (!activeForModeA)
+        {
+            StopFreeTextAttentionPulse(resetVisuals: true);
+            _wasFreeTextActive = false;
+            _lastHighlightedNodeId = -1;
+            ApplyFreeTextRestVisuals(isActive: false);
+            return;
+        }
+
+        NarrativeNode activeNode = MessagesManager.Instance != null
+            ? MessagesManager.Instance.GetCurrentContactNarrativeNode()
+            : null;
+        int currentNodeId = activeNode != null ? activeNode.ID() : -1;
+        bool enteredFreeText = !_wasFreeTextActive || currentNodeId != _lastHighlightedNodeId;
+        _wasFreeTextActive = true;
+        _lastHighlightedNodeId = currentNodeId;
+
+        if (showTutorial)
+        {
+            StopFreeTextAttentionPulse(resetVisuals: true);
+        }
+        else if (_freeTextHighlightCoroutine == null)
+        {
+            ApplyFreeTextRestVisuals(isActive: true);
+            StartFreeTextAttentionPulse();
+        }
+        else if (enteredFreeText)
+        {
+            ApplyFreeTextRestVisuals(isActive: true);
+        }
+    }
+
+    private void OnInputSelected(string _)
+    {
+        // Keep the Free-Text attention pulse running until the player actually submits a message.
+    }
+
+    private void OnInputValueChanged(string value)
+    {
+        // Keep the Free-Text attention pulse running even while typing or editing text.
+    }
+
+    private void StartFreeTextAttentionPulse()
+    {
+        StopFreeTextAttentionPulse(resetVisuals: false);
+        if (gameObject.activeInHierarchy && _inputField != null)
+        {
+            _freeTextHighlightCoroutine = StartCoroutine(PulseFreeTextInputRoutine());
+        }
+    }
+
+    private void StopFreeTextAttentionPulse(bool resetVisuals)
+    {
+        if (_freeTextHighlightCoroutine != null)
+        {
+            StopCoroutine(_freeTextHighlightCoroutine);
+            _freeTextHighlightCoroutine = null;
+        }
+
+        if (resetVisuals)
+        {
+            ApplyFreeTextRestVisuals(_isWaitingForFreeText);
+        }
+    }
+
+    private void ApplyFreeTextRestVisuals(bool isActive)
+    {
+        if (_inputOutline != null)
+        {
+            _inputOutline.effectColor = isActive ? InputActiveBorderColor : InputBlockedBorderColor;
+            _inputOutline.effectDistance = InputDefaultOutlineDistance;
+        }
+
+        if (_inputBackgroundImage != null && _hasBaseInputSurfaceColor)
+        {
+            _inputBackgroundImage.color = _baseInputSurfaceColor;
+        }
+    }
+
+    private System.Collections.IEnumerator PulseFreeTextInputRoutine()
+    {
+        const float cycleDuration = 1.15f;
+        float elapsed = 0f;
+
+        Color restBorder = InputActiveBorderColor;
+        Color restBg = _hasBaseInputSurfaceColor ? _baseInputSurfaceColor : InputSurfaceColor;
+        Color highlightBg = Color.Lerp(restBg, InputHighlightSurfaceColor, 0.75f);
+
+        while (_isWaitingForFreeText)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float phase = Mathf.Repeat(elapsed, cycleDuration) / cycleDuration;
+            float wave = Mathf.Sin(phase * Mathf.PI);
+            float smooth = wave * wave * (3f - 2f * wave);
+
+            if (_inputOutline != null)
+            {
+                _inputOutline.effectColor = Color.Lerp(restBorder, InputHighlightBorderColor, smooth);
+                _inputOutline.effectDistance = Vector2.Lerp(InputDefaultOutlineDistance, InputHighlightOutlineDistance, smooth);
+            }
+
+            if (_inputBackgroundImage != null)
+            {
+                _inputBackgroundImage.color = Color.Lerp(restBg, highlightBg, smooth);
+            }
+
+            yield return null;
+        }
+
+        _freeTextHighlightCoroutine = null;
+        ApplyFreeTextRestVisuals(_isWaitingForFreeText);
     }
 
     private void ShowTwoOptionsBar(NarrativeNode node)
     {
+        StopFreeTextAttentionPulse(resetVisuals: true);
+        _wasFreeTextActive = false;
+        _lastHighlightedNodeId = -1;
         if (_freeTextTutorialBanner != null && _freeTextTutorialBanner.activeSelf)
         {
             _freeTextTutorialBanner.SetActive(false);
@@ -976,6 +1178,21 @@ public class DialogueButton : MonoBehaviour
             _placeholderText = _inputField.placeholder as TextMeshProUGUI;
         }
 
+        _inputBackgroundImage = _inputField.targetGraphic as Image ?? _inputField.GetComponent<Image>();
+        if (_inputBackgroundImage != null)
+        {
+            _baseInputSurfaceColor = _inputBackgroundImage.color;
+            _hasBaseInputSurfaceColor = true;
+        }
+
+        _inputOutline = _inputField.GetComponent<UnityEngine.UI.Outline>();
+        if (_inputOutline == null)
+        {
+            _inputOutline = _inputField.gameObject.AddComponent<UnityEngine.UI.Outline>();
+        }
+        _inputOutline.effectColor = InputBlockedBorderColor;
+        _inputOutline.effectDistance = InputDefaultOutlineDistance;
+
         if (_inputField.textComponent != null)
         {
             _inputField.textComponent.richText = false;
@@ -988,6 +1205,10 @@ public class DialogueButton : MonoBehaviour
         _inputField.characterLimit = 400;
         _inputField.onSubmit.RemoveListener(OnInputSubmit);
         _inputField.onSubmit.AddListener(OnInputSubmit);
+        _inputField.onSelect.RemoveListener(OnInputSelected);
+        _inputField.onSelect.AddListener(OnInputSelected);
+        _inputField.onValueChanged.RemoveListener(OnInputValueChanged);
+        _inputField.onValueChanged.AddListener(OnInputValueChanged);
 
         Navigation nav = _sendButton.navigation;
         nav.mode = Navigation.Mode.None;
@@ -1051,15 +1272,15 @@ public class DialogueButton : MonoBehaviour
         Sprite bannerSprite = _roundedSprite != null
             ? _roundedSprite
             : (_sendButtonImage != null ? _sendButtonImage.sprite : null);
-        Image bannerBg = _freeTextTutorialBanner.GetComponent<Image>();
-        bannerBg.sprite = bannerSprite;
-        bannerBg.type = bannerSprite != null ? Image.Type.Sliced : Image.Type.Simple;
-        bannerBg.color = new Color(0.10f, 0.16f, 0.14f, 0.96f);
-        bannerBg.raycastTarget = false;
+        _freeTextTutorialBannerBg = _freeTextTutorialBanner.GetComponent<Image>();
+        _freeTextTutorialBannerBg.sprite = bannerSprite;
+        _freeTextTutorialBannerBg.type = bannerSprite != null ? Image.Type.Sliced : Image.Type.Simple;
+        _freeTextTutorialBannerBg.color = TutorialBannerBgColor;
+        _freeTextTutorialBannerBg.raycastTarget = false;
 
-        UnityEngine.UI.Outline bannerOutline = _freeTextTutorialBanner.GetComponent<UnityEngine.UI.Outline>();
-        bannerOutline.effectColor = InputActiveBorderColor;
-        bannerOutline.effectDistance = new Vector2(1.2f, -1.2f);
+        _freeTextTutorialBannerOutline = _freeTextTutorialBanner.GetComponent<UnityEngine.UI.Outline>();
+        _freeTextTutorialBannerOutline.effectColor = InputActiveBorderColor;
+        _freeTextTutorialBannerOutline.effectDistance = new Vector2(1.2f, -1.2f);
 
         _freeTextTutorialLabel = CreateTmpText(
             "HintText",
@@ -1067,7 +1288,7 @@ public class DialogueButton : MonoBehaviour
             _freeTextTutorialHintText,
             14.5f,
             FontStyles.Bold,
-            new Color(0.90f, 0.98f, 0.93f, 1f));
+            TutorialBannerTextColor);
         StretchRect(_freeTextTutorialLabel.rectTransform);
         _freeTextTutorialLabel.alignment = TextAlignmentOptions.Center;
         _freeTextTutorialLabel.textWrappingMode = TextWrappingModes.Normal;
@@ -1114,10 +1335,13 @@ public class DialogueButton : MonoBehaviour
         inputBg.sprite = _roundedSprite;
         inputBg.type = _roundedSprite != null ? Image.Type.Sliced : Image.Type.Simple;
         inputBg.color = InputSurfaceColor;
+        _inputBackgroundImage = inputBg;
+        _baseInputSurfaceColor = InputSurfaceColor;
+        _hasBaseInputSurfaceColor = true;
 
         _inputOutline = inputGO.GetComponent<UnityEngine.UI.Outline>();
         _inputOutline.effectColor = InputBlockedBorderColor;
-        _inputOutline.effectDistance = new Vector2(1.5f, -1.5f);
+        _inputOutline.effectDistance = InputDefaultOutlineDistance;
 
         // Text Area with RectMask2D so long messages wrap and scroll inside the fixed dimensions
         GameObject textAreaGO = new GameObject("Text Area", typeof(RectTransform), typeof(RectMask2D));
@@ -1164,6 +1388,10 @@ public class DialogueButton : MonoBehaviour
         _inputField.caretWidth = 2;
         _inputField.selectionColor = new Color(0.20f, 0.72f, 0.44f, 0.25f);
         _inputField.onSubmit.AddListener(OnInputSubmit);
+        _inputField.onSelect.RemoveListener(OnInputSelected);
+        _inputField.onSelect.AddListener(OnInputSelected);
+        _inputField.onValueChanged.RemoveListener(OnInputValueChanged);
+        _inputField.onValueChanged.AddListener(OnInputValueChanged);
         ApplyInputTypographyAndViewport();
 
         // SEND button (80x58) on the right

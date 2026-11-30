@@ -86,6 +86,10 @@ public class NarrativeNode
     [SerializeField]
     private bool _requiresPhoto = false; // Whether this phone narrative node explicitly requires the player to send a photo
 
+    [Tooltip("When false, generic stranger-privacy heuristics in PhoneTextClassifier are skipped (e.g. Mom check-ins).")]
+    [SerializeField]
+    private bool _applyOnlineSafetyHeuristics = true;
+
     [SerializeField]
     private string _eventOnEnd; // Event to fire when this node's dialogue finishes
 
@@ -94,7 +98,7 @@ public class NarrativeNode
     [SerializeField]
     private string _eventDataRawValue;
 
-    [Header("Reputation / Safety — Impact on Finishing the Node")]
+    [Header("Reputation / Safety - Impact on Finishing the Node")]
     [Tooltip("Optional operation on Reputation/Safety when finishing this narrative node.")]
     [SerializeField]
     private ReputationOperation _reputationOperationOnEnd = ReputationOperation.None;
@@ -103,7 +107,7 @@ public class NarrativeNode
     [SerializeField]
     private int _reputationAmountOnEnd = 0;
 
-    [Header("Reputation / Safety — Conditional Branches")]
+    [Header("Reputation / Safety - Conditional Branches")]
     [Tooltip("Optional: Redirects immediately to another node BEFORE playing this node if the conditions are met (useful when starting a conversation with an NPC).")]
     [SerializeField]
     private List<ConditionalNodeBranch> _entryBranches = new List<ConditionalNodeBranch>();
@@ -157,6 +161,8 @@ public class NarrativeNode
     public Option[] Options() { return _options; }
 
     public bool HasOptions() { return _hasOptions; }
+
+    public bool ApplyOnlineSafetyHeuristics() { return _applyOnlineSafetyHeuristics; }
 
     public List<Message> Dialogues() { return _dialogues; }
 
@@ -351,14 +357,14 @@ public class Option
     public EventDataType eventDataType = EventDataType.NONE; // The type of data of the event
     public string eventDataRawValue; // raw value of the event data
 
-    [Header("Reputation / Safety — Impact on Choosing Option")]
+    [Header("Reputation / Safety - Impact on Choosing Option")]
     [Tooltip("Operation on Reputation/Safety when choosing this decision (None, Add, Subtract, Set).")]
     public ReputationOperation reputationOperation = ReputationOperation.None;
 
     [Tooltip("Numeric value to add, subtract or set in Reputation/Safety.")]
     public int reputationAmount = 0;
 
-    [Header("Reputation / Safety — Conditions for Unlocking")]
+    [Header("Reputation / Safety - Conditions for Unlocking")]
     [Tooltip("Conditions necessary for this option to be available. Empty = always available.")]
     public List<Condition> conditions = new List<Condition>();
 
@@ -368,7 +374,7 @@ public class Option
     [Tooltip("Alternative text optional when unavailableBehavior == DisableButton and the option is locked.")]
     public string lockedText;
 
-    [Header("Reputation / Safety — Conditional Branches")]
+    [Header("Reputation / Safety - Conditional Branches")]
     [Tooltip("Optional: Allows choosing this same option to lead to different nodes based on current Reputation. If no branch matches, uses 'nextNode'.")]
     public List<ConditionalNodeBranch> conditionalNextNodes = new List<ConditionalNodeBranch>();
 

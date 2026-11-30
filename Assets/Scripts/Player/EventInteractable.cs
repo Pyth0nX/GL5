@@ -163,6 +163,25 @@ public class EventInteractable : IInteractable
         UpdateHoveredOutlineColor();
     }
 
+    public bool PublishesEvent(string eventName)
+    {
+        if (string.IsNullOrEmpty(eventName) || _eventsToPublish == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < _eventsToPublish.Count; i++)
+        {
+            if (_eventsToPublish[i] != null &&
+                string.Equals(_eventsToPublish[i].EventName(), eventName, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public override void Interact()
     {
         if (!_canInteract)

@@ -7455,8 +7455,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 20, y: -10}
-  m_SizeDelta: {x: 140, y: 30}
+  m_AnchoredPosition: {x: 20, y: -6}
+  m_SizeDelta: {x: 175, y: 28}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &9200000000000000016
 CanvasRenderer:
@@ -7592,8 +7592,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -115, y: -12}
-  m_SizeDelta: {x: 180, y: 24}
+  m_AnchoredPosition: {x: -115, y: -6}
+  m_SizeDelta: {x: 180, y: 17}
   m_Pivot: {x: 1, y: 1}
 --- !u!222 &9200000000000000020
 CanvasRenderer:
@@ -7650,8 +7650,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 12.5
+  m_fontSizeBase: 12.5
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -7729,8 +7729,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 20, y: 10}
-  m_SizeDelta: {x: -135, y: 38}
+  m_AnchoredPosition: {x: 20, y: 6}
+  m_SizeDelta: {x: -135, y: 34}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &9200000000000000024
 CanvasRenderer:
@@ -8296,8 +8296,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 20, y: -10}
-  m_SizeDelta: {x: 140, y: 30}
+  m_AnchoredPosition: {x: 20, y: -6}
+  m_SizeDelta: {x: 175, y: 28}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &9200000000000000043
 CanvasRenderer:
@@ -8433,8 +8433,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -115, y: -12}
-  m_SizeDelta: {x: 180, y: 24}
+  m_AnchoredPosition: {x: -115, y: -6}
+  m_SizeDelta: {x: 180, y: 17}
   m_Pivot: {x: 1, y: 1}
 --- !u!222 &9200000000000000047
 CanvasRenderer:
@@ -8491,8 +8491,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 12.5
+  m_fontSizeBase: 12.5
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -8570,8 +8570,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 20, y: 10}
-  m_SizeDelta: {x: -135, y: 38}
+  m_AnchoredPosition: {x: 20, y: 6}
+  m_SizeDelta: {x: -135, y: 34}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &9200000000000000051
 CanvasRenderer:
@@ -9137,8 +9137,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 20, y: -10}
-  m_SizeDelta: {x: 140, y: 30}
+  m_AnchoredPosition: {x: 20, y: -6}
+  m_SizeDelta: {x: 175, y: 28}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &9200000000000000070
 CanvasRenderer:
@@ -9274,8 +9274,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -115, y: -12}
-  m_SizeDelta: {x: 180, y: 24}
+  m_AnchoredPosition: {x: -115, y: -6}
+  m_SizeDelta: {x: 180, y: 17}
   m_Pivot: {x: 1, y: 1}
 --- !u!222 &9200000000000000074
 CanvasRenderer:
@@ -9332,8 +9332,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 12.5
+  m_fontSizeBase: 12.5
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -9411,8 +9411,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 20, y: 10}
-  m_SizeDelta: {x: -135, y: 38}
+  m_AnchoredPosition: {x: 20, y: 6}
+  m_SizeDelta: {x: -135, y: 34}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &9200000000000000078
 CanvasRenderer:

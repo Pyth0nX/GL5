@@ -451,7 +451,7 @@ public class AppStoreManager : MonoBehaviour
                     "Spoiler-Free Lists"
                 },
                 downloadDurationSeconds = 1.8f,
-                openFallbackMonologue = "Maybe later—I already remember where I left off in Lost Cause."
+                openFallbackMonologue = "Maybe later, I already remember where I left off in Lost Cause."
             },
             new AppStoreAppData
             {
@@ -617,19 +617,16 @@ public class AppStoreManager : MonoBehaviour
         UpdateAppProgressUI(app, state);
 
         float duration = Mathf.Max(0.5f, app.downloadDurationSeconds);
+        DownloadProgressCurve progressCurve = DownloadProgressCurve.CreateRandom();
         float elapsed = 0f;
 
         while (elapsed < duration)
         {
             elapsed += Time.unscaledDeltaTime;
             float linear = Mathf.Clamp01(elapsed / duration);
+            float curved = progressCurve.Evaluate(linear);
 
-            // Organic Play Store progress curve: quick initial burst, brief verification pause ~82%, crisp finish
-            float curved = linear < 0.75f
-                ? (linear / 0.75f) * 0.82f
-                : 0.82f + Mathf.SmoothStep(0f, 1f, (linear - 0.75f) / 0.25f) * 0.18f;
-
-            state.progress = Mathf.Clamp01(curved);
+            state.progress = Mathf.Clamp01(Mathf.Max(state.progress, curved));
             UpdateAppProgressUI(app, state);
             yield return null;
         }
@@ -656,6 +653,250 @@ public class AppStoreManager : MonoBehaviour
 
         UpdateAppProgressUI(app, state);
         SaveManager.Instance?.RequestDeferredAutoSave();
+    }
+
+    /// <summary>
+    /// Generates a monotonic, non-linear progress curve mapped over normalized time [0, 1] -> [0, 1].
+    /// Each download receives a freshly randomized sequence of bursts, brief pauses/slowdowns, and eased segments,
+    /// while always reaching 1.0 at normalizedTime = 1.0 so total download duration stays constant.
+    /// </summary>
+    internal readonly struct DownloadProgressCurve
+    {
+        private enum SegmentKind
+        {
+            Normal,
+            Burst,
+            Stall
+        }
+
+        private enum SegmentEasing
+        {
+            EaseInQuad,
+            EaseOutQuad,
+            SmoothStep,
+            EaseOutCubic
+        }
+
+        private readonly float[] _timeKnots;
+        private readonly float[] _progressKnots;
+        private readonly SegmentEasing[] _easings;
+
+        private DownloadProgressCurve(float[] timeKnots, float[] progressKnots, SegmentEasing[] easings)
+        {
+            _timeKnots = timeKnots;
+            _progressKnots = progressKnots;
+            _easings = easings;
+        }
+
+        public static DownloadProgressCurve CreateRandom()
+        {
+            return Create(
+                (min, max) => UnityEngine.Random.Range(min, max),
+                (minInclusive, maxExclusive) => UnityEngine.Random.Range(minInclusive, maxExclusive));
+        }
+
+        public static DownloadProgressCurve CreateRandom(System.Random rng)
+        {
+            if (rng == null)
+            {
+                return CreateRandom();
+            }
+
+            return Create(
+                (min, max) => min + (float)rng.NextDouble() * (max - min),
+                (minInclusive, maxExclusive) => rng.Next(minInclusive, maxExclusive));
+        }
+
+        private static DownloadProgressCurve Create(
+            Func<float, float, float> nextFloat,
+            Func<int, int, int> nextInt)
+        {
+            int segmentCount = nextInt(6, 9); // 6, 7, or 8 randomized segments
+            SegmentKind[] kinds = new SegmentKind[segmentCount];
+
+            // Keep start responsive and final stretch crisp (never stall on first or last segment)
+            kinds[0] = nextFloat(0f, 1f) < 0.45f ? SegmentKind.Burst : SegmentKind.Normal;
+            kinds[segmentCount - 1] = nextFloat(0f, 1f) < 0.50f ? SegmentKind.Burst : SegmentKind.Normal;
+
+            int middleCount = segmentCount - 2;
+            int stallCount = nextFloat(0f, 1f) < 0.65f ? 2 : 1;
+            int burstCount = (middleCount - stallCount >= 2 && nextFloat(0f, 1f) < 0.55f) ? 2 : 1;
+
+            SegmentKind[] middle = new SegmentKind[middleCount];
+            int writeIdx = 0;
+            for (int i = 0; i < stallCount; i++) middle[writeIdx++] = SegmentKind.Stall;
+            for (int i = 0; i < burstCount; i++) middle[writeIdx++] = SegmentKind.Burst;
+            while (writeIdx < middleCount) middle[writeIdx++] = SegmentKind.Normal;
+
+            // Shuffle middle phases without allowing back-to-back stalls
+            bool validOrder = false;
+            for (int attempt = 0; attempt < 24; attempt++)
+            {
+                for (int i = middleCount - 1; i > 0; i--)
+                {
+                    int j = nextInt(0, i + 1);
+                    SegmentKind tmp = middle[i];
+                    middle[i] = middle[j];
+                    middle[j] = tmp;
+                }
+
+                validOrder = true;
+                for (int i = 0; i < middleCount - 1; i++)
+                {
+                    if (middle[i] == SegmentKind.Stall && middle[i + 1] == SegmentKind.Stall)
+                    {
+                        validOrder = false;
+                        break;
+                    }
+                }
+
+                if (validOrder) break;
+            }
+
+            if (!validOrder)
+            {
+                for (int i = 0; i < middleCount; i++) middle[i] = SegmentKind.Normal;
+                middle[0] = SegmentKind.Stall;
+                if (stallCount >= 2 && middleCount >= 3) middle[2] = SegmentKind.Stall;
+                int remainingBursts = burstCount;
+                for (int i = 0; i < middleCount && remainingBursts > 0; i++)
+                {
+                    if (middle[i] != SegmentKind.Stall)
+                    {
+                        middle[i] = SegmentKind.Burst;
+                        remainingBursts--;
+                    }
+                }
+            }
+
+            for (int i = 0; i < middleCount; i++)
+            {
+                kinds[i + 1] = middle[i];
+            }
+
+            float[] dtWeights = new float[segmentCount];
+            float[] dpWeights = new float[segmentCount];
+            SegmentEasing[] easings = new SegmentEasing[segmentCount];
+
+            for (int i = 0; i < segmentCount; i++)
+            {
+                switch (kinds[i])
+                {
+                    case SegmentKind.Stall:
+                        dtWeights[i] = nextFloat(0.60f, 1.05f);
+                        dpWeights[i] = nextFloat(0f, 1f) < 0.40f ? 0f : nextFloat(0.01f, 0.06f);
+                        easings[i] = SegmentEasing.SmoothStep;
+                        break;
+
+                    case SegmentKind.Burst:
+                        dtWeights[i] = nextFloat(0.35f, 0.75f);
+                        dpWeights[i] = nextFloat(1.80f, 3.40f);
+                        easings[i] = (i == segmentCount - 1)
+                            ? (nextFloat(0f, 1f) < 0.50f ? SegmentEasing.EaseInQuad : SegmentEasing.SmoothStep)
+                            : (SegmentEasing)nextInt(0, 4);
+                        break;
+
+                    default: // Normal
+                        dtWeights[i] = nextFloat(0.65f, 1.25f);
+                        dpWeights[i] = nextFloat(0.45f, 1.35f);
+                        easings[i] = (i == segmentCount - 1)
+                            ? (nextFloat(0f, 1f) < 0.50f ? SegmentEasing.EaseInQuad : SegmentEasing.SmoothStep)
+                            : (SegmentEasing)nextInt(0, 4);
+                        break;
+                }
+            }
+
+            // Guarantee visible initial progress (~5%+) and a crisp finish (~9%+) without lingering at 100%
+            float otherAfterFirst = 0f;
+            for (int i = 1; i < segmentCount; i++) otherAfterFirst += dpWeights[i];
+            if (dpWeights[0] < otherAfterFirst * 0.06f)
+            {
+                dpWeights[0] = otherAfterFirst * 0.06f;
+            }
+
+            float otherBeforeLast = 0f;
+            for (int i = 0; i < segmentCount - 1; i++) otherBeforeLast += dpWeights[i];
+            if (dpWeights[segmentCount - 1] < otherBeforeLast * 0.10f)
+            {
+                dpWeights[segmentCount - 1] = otherBeforeLast * 0.10f;
+            }
+
+            float totalDt = 0f;
+            float totalDp = 0f;
+            for (int i = 0; i < segmentCount; i++)
+            {
+                totalDt += dtWeights[i];
+                totalDp += dpWeights[i];
+            }
+
+            float[] timeKnots = new float[segmentCount + 1];
+            float[] progressKnots = new float[segmentCount + 1];
+            timeKnots[0] = 0f;
+            progressKnots[0] = 0f;
+
+            float accumT = 0f;
+            float accumP = 0f;
+            for (int i = 0; i < segmentCount; i++)
+            {
+                accumT += dtWeights[i] / totalDt;
+                accumP += dpWeights[i] / totalDp;
+                timeKnots[i + 1] = accumT;
+                progressKnots[i + 1] = accumP;
+            }
+
+            timeKnots[segmentCount] = 1f;
+            progressKnots[segmentCount] = 1f;
+
+            return new DownloadProgressCurve(timeKnots, progressKnots, easings);
+        }
+
+        public float Evaluate(float normalizedTime)
+        {
+            if (_timeKnots == null || _progressKnots == null || _easings == null || _easings.Length == 0)
+            {
+                return Mathf.Clamp01(normalizedTime);
+            }
+
+            if (normalizedTime <= 0f) return 0f;
+            if (normalizedTime >= 1f) return 1f;
+
+            int segmentCount = _easings.Length;
+            int seg = segmentCount - 1;
+            for (int i = 0; i < segmentCount; i++)
+            {
+                if (normalizedTime <= _timeKnots[i + 1])
+                {
+                    seg = i;
+                    break;
+                }
+            }
+
+            float t0 = _timeKnots[seg];
+            float t1 = _timeKnots[seg + 1];
+            float span = t1 - t0;
+            float localT = span > 1e-6f ? Mathf.Clamp01((normalizedTime - t0) / span) : 1f;
+            float eased = ApplyEasing(localT, _easings[seg]);
+
+            return Mathf.Clamp01(Mathf.Lerp(_progressKnots[seg], _progressKnots[seg + 1], eased));
+        }
+
+        private static float ApplyEasing(float u, SegmentEasing easing)
+        {
+            u = Mathf.Clamp01(u);
+            switch (easing)
+            {
+                case SegmentEasing.EaseInQuad:
+                    return u * u;
+                case SegmentEasing.EaseOutQuad:
+                    float inv2 = 1f - u;
+                    return 1f - inv2 * inv2;
+                case SegmentEasing.EaseOutCubic:
+                    float inv3 = 1f - u;
+                    return 1f - inv3 * inv3 * inv3;
+                default: // SmoothStep
+                    return u * u * (3f - 2f * u);
+            }
+        }
     }
 
     private void OpenInstalledApp(AppStoreAppData app)

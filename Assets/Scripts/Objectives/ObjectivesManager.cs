@@ -12,7 +12,11 @@ public class ObjectivesManager : MonoBehaviour
     [SerializeField] private string _objectivesFileName = "objectives.json";
 
     private const int Day1GoToSchoolObjectiveId = 2;
+    public const int ClearObjectiveSentinel = -2;
     private const string Day1TutorialItemsCompleteEvent = "D1_TutorialItemsPicked";
+    private const string Day1ConnectDownloadedEvent = "D1_ConnectDownloaded";
+    private const string Day3LunchEndEvent = "D3_Lunch_End";
+    private const string GoToSchoolEvent = "Day1_GoToSchool";
 
     [SerializeField]
     private Dictionary<int, Objective> _objectives = new Dictionary<int, Objective>();
@@ -237,40 +241,83 @@ public class ObjectivesManager : MonoBehaviour
         }
     }
 
+    private static readonly HashSet<int> ObsoleteRemovedObjectiveIds = new HashSet<int>
+    {
+        2, 6, 7, 9, 15, 17, 22, 24, 30, 32, 39, 41
+    };
+
+    public static bool IsRemovedObsoleteObjectiveId(int objectiveId) => ObsoleteRemovedObjectiveIds.Contains(objectiveId);
+    public static bool IsRemovedGoToSchoolObjectiveId(int objectiveId) => objectiveId == 2 || objectiveId == 9 || objectiveId == 17 || objectiveId == 24 || objectiveId == 32;
+    public static bool IsRemovedGoToSleepObjectiveId(int objectiveId) => objectiveId == 7 || objectiveId == 15 || objectiveId == 22 || objectiveId == 30;
+
     /// <summary>
     /// Restores the exact objective ID, progress count, and activation flag from a saved game.
+    /// Never falls back to Day 1 Tutorial Objective 0 when an obsolete or missing ID is encountered.
     /// </summary>
-    public void RestoreObjectiveState(int objectiveId, int progress, bool isActive)
+    public void RestoreObjectiveState(int objectiveId, int progress, bool isActive, int savedDay = 1)
     {
         UnsubscribeFromCurrentObjective();
         CreateObjectives();
 
-        if (objectiveId >= 0 && _objectives.TryGetValue(objectiveId, out Objective targetObjective) && targetObjective != null)
+        // Day 1 tutorial objectives (0, 1) and removed obsolete IDs cannot be active on Day 2+.
+        if (objectiveId == 43)
         {
-            _currentObjective = targetObjective;
-        }
-        else if (_objectives.ContainsKey(0))
-        {
-            _currentObjective = _objectives[0];
-        }
-        else
-        {
-            _currentObjective = null;
+            objectiveId = 10;
         }
 
-        if (_currentObjective != null)
+        bool invalidTutorialForLaterDay = savedDay >= 2 && (objectiveId == 0 || objectiveId == 1);
+        if (!isActive || objectiveId < 0 || invalidTutorialForLaterDay || ObsoleteRemovedObjectiveIds.Contains(objectiveId))
         {
-            _currentObjective.SetActiveState(isActive);
+            _currentObjective = null;
+            _currentProgress = 0;
+            _hasSubscribedInitialObjective = true;
+            OnObjectiveUpdated?.Invoke(null, 0);
+            return;
+        }
+
+        if (_objectives.TryGetValue(objectiveId, out Objective targetObjective) && targetObjective != null)
+        {
+            _currentObjective = targetObjective;
+            _currentObjective.SetActiveState(true);
             _currentProgress = Mathf.Clamp(progress, 0, Mathf.Max(0, _currentObjective.TargetCount()));
             BindCurrentObjectiveEvents();
         }
         else
         {
+            Debug.LogWarning($"[ObjectivesManager] Saved objective ID '{objectiveId}' (Day {savedDay}) not found in objectives.json; clearing active objective instead of falling back to tutorial.");
+            _currentObjective = null;
             _currentProgress = 0;
         }
 
         _hasSubscribedInitialObjective = true;
         OnObjectiveUpdated?.Invoke(_currentObjective, _currentProgress);
+    }
+
+    /// <summary>
+    /// Attempts to find an objective ID (excluding Day 1 tutorial IDs 0 and 1) whose description matches saved display text.
+    /// </summary>
+    public int FindNonTutorialObjectiveIdByDisplayText(string savedObjectiveText)
+    {
+        if (string.IsNullOrWhiteSpace(savedObjectiveText) || _objectives == null)
+        {
+            return -1;
+        }
+
+        string trimmed = savedObjectiveText.Trim();
+        foreach (KeyValuePair<int, Objective> kvp in _objectives)
+        {
+            if (kvp.Key <= 1 || kvp.Value == null) continue;
+            string desc = kvp.Value.Description();
+            if (string.IsNullOrWhiteSpace(desc)) continue;
+
+            if (string.Equals(trimmed, desc.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith(desc.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return kvp.Key;
+            }
+        }
+
+        return -1;
     }
 
     private void SubscribeToCurrentObjective()
@@ -283,6 +330,18 @@ public class ObjectivesManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Clears the active objective and hides the objective HUD cleanly until another story event assigns one.
+    /// </summary>
+    public void ClearCurrentObjective()
+    {
+        UnsubscribeFromCurrentObjective();
+        _currentObjective = null;
+        _currentProgress = 0;
+        _hasSubscribedInitialObjective = true;
+        OnObjectiveUpdated?.Invoke(null, 0);
+    }
+
+    /// <summary>
     /// Skips the Day 1 morning tutorial objectives immediately and unlocks leaving for school (used for debug/testing).
     /// </summary>
     public void CompleteDay1ExploreTimerImmediately()
@@ -291,8 +350,12 @@ public class ObjectivesManager : MonoBehaviour
             (_currentObjective.Id() == 0 || _currentObjective.Id() == 1) &&
             EventBus.Instance != null)
         {
+            DecisionDataManager.Instance?.SetOrAddIntVariable(
+                DialogueButton.FreeTextTutorialCompletedKey,
+                1,
+                "Skipped Day 1 free-text tutorial");
             EventBus.Instance.Publish(Day1TutorialItemsCompleteEvent);
-            ForceSetObjective(Day1GoToSchoolObjectiveId);
+            ClearCurrentObjective();
         }
     }
 
@@ -319,6 +382,12 @@ public class ObjectivesManager : MonoBehaviour
                 EventBus.Instance.Publish(_currentObjective.EventOnComplete());
             }
 
+            if (_currentObjective.NextObjective() == ClearObjectiveSentinel)
+            {
+                ClearCurrentObjective();
+                return;
+            }
+
             int nextId = (_currentObjective.NextObjective() != -1)
                 ? _currentObjective.NextObjective()
                 : _currentObjective.Id() + 1;
@@ -330,9 +399,7 @@ public class ObjectivesManager : MonoBehaviour
             }
             else
             {
-                _currentObjective = null;
-                _currentProgress = 0;
-                OnObjectiveUpdated?.Invoke(null, 0);
+                ClearCurrentObjective();
             }
         }
     }
@@ -367,12 +434,87 @@ public class ObjectivesManager : MonoBehaviour
         ForceSetObjective(objectiveId);
     }
 
+    private void OnGoToSchoolEvent()
+    {
+        int currentDay = DayManager.Instance != null ? DayManager.Instance.GetCurrentDay() : 1;
+        int schoolObjectiveId = currentDay switch
+        {
+            2 => 10,
+            3 => 18,
+            4 => 25,
+            5 => 33,
+            _ => 3
+        };
+
+        ForceSetObjective(schoolObjectiveId);
+    }
+
+    private void OnStartDay2() => HandleMorningObjectiveForDay(2);
+    private void OnStartDay3() => HandleMorningObjectiveForDay(3);
+    private void OnStartDay4() => HandleMorningObjectiveForDay(4);
+    private void OnStartDay5() => HandleMorningObjectiveForDay(5);
+
+    private void OnDay1ConnectDownloaded()
+    {
+        if (SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame)
+        {
+            return;
+        }
+
+        int currentDay = DayManager.Instance != null ? DayManager.Instance.GetCurrentDay() : 1;
+        if (currentDay == 1)
+        {
+            ForceSetObjective(40);
+        }
+    }
+
+    private void OnDay3LunchEnd()
+    {
+        if (SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame)
+        {
+            return;
+        }
+
+        int currentDay = DayManager.Instance != null ? DayManager.Instance.GetCurrentDay() : 1;
+        if (currentDay == 3)
+        {
+            ForceSetObjective(20);
+        }
+    }
+
+    private void HandleMorningObjectiveForDay(int day)
+    {
+        if (SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame)
+        {
+            return;
+        }
+
+        ForceSetObjective(DayManager.GetOpeningObjectiveId(day));
+    }
+
     private void Start()
     {
         if (EventBus.Instance != null)
         {
             EventBus.Instance.Unsubscribe("ForceSetObjective", (Action<int>)ForceSetObjectiveEvent);
             EventBus.Instance.Subscribe("ForceSetObjective", (Action<int>)ForceSetObjectiveEvent);
+
+            EventBus.Instance.Unsubscribe(GoToSchoolEvent, OnGoToSchoolEvent);
+            EventBus.Instance.Subscribe(GoToSchoolEvent, OnGoToSchoolEvent);
+
+            EventBus.Instance.Unsubscribe(Day1ConnectDownloadedEvent, OnDay1ConnectDownloaded);
+            EventBus.Instance.Subscribe(Day1ConnectDownloadedEvent, OnDay1ConnectDownloaded);
+            EventBus.Instance.Unsubscribe(Day3LunchEndEvent, OnDay3LunchEnd);
+            EventBus.Instance.Subscribe(Day3LunchEndEvent, OnDay3LunchEnd);
+
+            EventBus.Instance.Unsubscribe("Start_Day2", OnStartDay2);
+            EventBus.Instance.Subscribe("Start_Day2", OnStartDay2);
+            EventBus.Instance.Unsubscribe("Start_Day3", OnStartDay3);
+            EventBus.Instance.Subscribe("Start_Day3", OnStartDay3);
+            EventBus.Instance.Unsubscribe("Start_Day4", OnStartDay4);
+            EventBus.Instance.Subscribe("Start_Day4", OnStartDay4);
+            EventBus.Instance.Unsubscribe("Start_Day5", OnStartDay5);
+            EventBus.Instance.Subscribe("Start_Day5", OnStartDay5);
         }
 
         if (!_hasSubscribedInitialObjective)
@@ -395,6 +537,13 @@ public class ObjectivesManager : MonoBehaviour
         if (EventBus.Instance != null)
         {
             EventBus.Instance.Unsubscribe("ForceSetObjective", (Action<int>)ForceSetObjectiveEvent);
+            EventBus.Instance.Unsubscribe(GoToSchoolEvent, OnGoToSchoolEvent);
+            EventBus.Instance.Unsubscribe(Day1ConnectDownloadedEvent, OnDay1ConnectDownloaded);
+            EventBus.Instance.Unsubscribe(Day3LunchEndEvent, OnDay3LunchEnd);
+            EventBus.Instance.Unsubscribe("Start_Day2", OnStartDay2);
+            EventBus.Instance.Unsubscribe("Start_Day3", OnStartDay3);
+            EventBus.Instance.Unsubscribe("Start_Day4", OnStartDay4);
+            EventBus.Instance.Unsubscribe("Start_Day5", OnStartDay5);
         }
     }
 }

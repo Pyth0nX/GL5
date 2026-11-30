@@ -117,6 +117,288 @@ public class OptionsChanger : MonoBehaviour
             _option2Button = _optionButtons[1];
     }
 
+    private const string DecisionOrderSeedVarName = "DecisionOrder_Seed";
+    private const int CampaignChoiceScheduleLength = 12;
+
+    // Canonical options are 0 = Safe, 1 = Neutral, 2 = Risky. Permuting only the UI slot
+    // order removes button-position predictability while keeping saved indices intact.
+    private static readonly int[][] ThreeOptionPermutations =
+    {
+        new[] { 0, 1, 2 },
+        new[] { 0, 2, 1 },
+        new[] { 1, 0, 2 },
+        new[] { 1, 2, 0 },
+        new[] { 2, 0, 1 },
+        new[] { 2, 1, 0 }
+    };
+
+    private static int s_fallbackOrderSeed;
+    private static int s_cachedScheduleSeed;
+    private static int[] s_cachedCampaignSchedule;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetDecisionOrderingStatics()
+    {
+        s_fallbackOrderSeed = 0;
+        s_cachedScheduleSeed = 0;
+        s_cachedCampaignSchedule = null;
+    }
+
+    private static void ReorderDisplayOptions(NarrativeNode node, List<DisplayOptionEntry> displayOptions)
+    {
+        if (node == null || displayOptions == null || displayOptions.Count < 2)
+        {
+            return;
+        }
+
+        int orderSeed = GetOrCreateDecisionOrderSeed();
+        int nodeId = node.ID();
+
+        if (TryGetCampaignChoiceScheduleIndex(nodeId, out int scheduleIndex) &&
+            AllRealIndicesWithinCount(displayOptions, 3))
+        {
+            int[] schedule = GetOrBuildCampaignSchedule(orderSeed);
+            int[] permutation = ThreeOptionPermutations[schedule[scheduleIndex]];
+            SortDisplayOptionsByPriority(displayOptions, permutation);
+            return;
+        }
+
+        if (nodeId == 0 && AllRealIndicesWithinCount(displayOptions, 3))
+        {
+            int permIndex = 1 + (ComputePositiveMixedHash(orderSeed, nodeId) % (ThreeOptionPermutations.Length - 1));
+            SortDisplayOptionsByPriority(displayOptions, ThreeOptionPermutations[permIndex]);
+            return;
+        }
+
+        ShuffleDisplayOptionsDeterministically(displayOptions, orderSeed, nodeId);
+    }
+
+    private static int GetOrCreateDecisionOrderSeed()
+    {
+        if (DecisionDataManager.Instance != null)
+        {
+            if (DecisionDataManager.Instance.TryGetIntVariable(DecisionOrderSeedVarName, out int savedSeed) &&
+                savedSeed != 0)
+            {
+                return savedSeed;
+            }
+
+            int newSeed = GenerateNonZeroSeed();
+            DecisionDataManager.Instance.SetOrAddIntVariable(DecisionOrderSeedVarName, newSeed);
+            return newSeed;
+        }
+
+        if (s_fallbackOrderSeed == 0)
+        {
+            s_fallbackOrderSeed = GenerateNonZeroSeed();
+        }
+
+        return s_fallbackOrderSeed;
+    }
+
+    private static int GenerateNonZeroSeed()
+    {
+        int seed = UnityEngine.Random.Range(1, int.MaxValue);
+        return seed != 0 ? seed : 1;
+    }
+
+    private static bool TryGetCampaignChoiceScheduleIndex(int nodeId, out int scheduleIndex)
+    {
+        scheduleIndex = nodeId switch
+        {
+            4 => 0,
+            9 => 0,
+            16 => 1,
+            20 => 2,
+            24 => 3,
+            32 => 4,
+            36 => 5,
+            40 => 6,
+            48 => 7,
+            52 => 8,
+            59 => 9,
+            63 => 10,
+            67 => 11,
+            _ => -1
+        };
+        return scheduleIndex >= 0;
+    }
+
+    private static int[] GetOrBuildCampaignSchedule(int orderSeed)
+    {
+        if (s_cachedCampaignSchedule != null && s_cachedScheduleSeed == orderSeed)
+        {
+            return s_cachedCampaignSchedule;
+        }
+
+        int[] schedule = new int[CampaignChoiceScheduleLength];
+        System.Random firstRng = new System.Random(ComputePositiveMixedHash(orderSeed, 101));
+        int[] firstBlock = BuildBalancedPermutationBlock(firstRng, previousPermIndex: -1, forbidIdentityFirst: true);
+
+        System.Random secondRng = new System.Random(ComputePositiveMixedHash(orderSeed, 202));
+        int[] secondBlock = BuildBalancedPermutationBlock(secondRng, previousPermIndex: firstBlock[5], forbidIdentityFirst: false);
+
+        for (int i = 0; i < 6; i++)
+        {
+            schedule[i] = firstBlock[i];
+            schedule[i + 6] = secondBlock[i];
+        }
+
+        s_cachedScheduleSeed = orderSeed;
+        s_cachedCampaignSchedule = schedule;
+        return schedule;
+    }
+
+    private static int[] BuildBalancedPermutationBlock(System.Random rng, int previousPermIndex, bool forbidIdentityFirst)
+    {
+        int permCount = ThreeOptionPermutations.Length;
+        int[] sequence = new int[permCount];
+        bool[] used = new bool[permCount];
+
+        if (TryBuildPermutationBlockStep(rng, 0, previousPermIndex, forbidIdentityFirst, used, sequence))
+        {
+            return sequence;
+        }
+
+        for (int i = 0; i < permCount; i++)
+        {
+            sequence[i] = i;
+        }
+        return sequence;
+    }
+
+    private static bool TryBuildPermutationBlockStep(
+        System.Random rng,
+        int depth,
+        int previousPermIndex,
+        bool forbidIdentityFirst,
+        bool[] used,
+        int[] sequence)
+    {
+        int permCount = ThreeOptionPermutations.Length;
+        if (depth >= permCount)
+        {
+            return true;
+        }
+
+        int[] candidates = { 0, 1, 2, 3, 4, 5 };
+        for (int i = permCount - 1; i > 0; i--)
+        {
+            int swapIndex = rng.Next(i + 1);
+            (candidates[i], candidates[swapIndex]) = (candidates[swapIndex], candidates[i]);
+        }
+
+        int prevPerm = depth == 0 ? previousPermIndex : sequence[depth - 1];
+        for (int i = 0; i < permCount; i++)
+        {
+            int candidate = candidates[i];
+            if (used[candidate]) continue;
+            if (depth == 0 && forbidIdentityFirst && candidate == 0) continue;
+            if (prevPerm >= 0 && SharesSafeOrRiskySlot(prevPerm, candidate)) continue;
+
+            used[candidate] = true;
+            sequence[depth] = candidate;
+            if (TryBuildPermutationBlockStep(rng, depth + 1, previousPermIndex, forbidIdentityFirst, used, sequence))
+            {
+                return true;
+            }
+            used[candidate] = false;
+        }
+
+        return false;
+    }
+
+    private static bool SharesSafeOrRiskySlot(int permIndexA, int permIndexB)
+    {
+        int safeSlotA = FindCanonicalSlot(ThreeOptionPermutations[permIndexA], 0);
+        int safeSlotB = FindCanonicalSlot(ThreeOptionPermutations[permIndexB], 0);
+        if (safeSlotA == safeSlotB) return true;
+
+        int riskySlotA = FindCanonicalSlot(ThreeOptionPermutations[permIndexA], 2);
+        int riskySlotB = FindCanonicalSlot(ThreeOptionPermutations[permIndexB], 2);
+        return riskySlotA == riskySlotB;
+    }
+
+    private static int FindCanonicalSlot(int[] permutation, int canonicalOptionIndex)
+    {
+        for (int slot = 0; slot < permutation.Length; slot++)
+        {
+            if (permutation[slot] == canonicalOptionIndex)
+            {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    private static bool AllRealIndicesWithinCount(List<DisplayOptionEntry> displayOptions, int maxCanonicalCount)
+    {
+        for (int i = 0; i < displayOptions.Count; i++)
+        {
+            int realIndex = displayOptions[i].realOptionIndex;
+            if (realIndex < 0 || realIndex >= maxCanonicalCount)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void SortDisplayOptionsByPriority(List<DisplayOptionEntry> displayOptions, int[] canonicalOrder)
+    {
+        displayOptions.Sort((left, right) =>
+        {
+            int leftSlot = FindCanonicalSlot(canonicalOrder, left.realOptionIndex);
+            int rightSlot = FindCanonicalSlot(canonicalOrder, right.realOptionIndex);
+            return leftSlot.CompareTo(rightSlot);
+        });
+    }
+
+    private static void ShuffleDisplayOptionsDeterministically(
+        List<DisplayOptionEntry> displayOptions,
+        int orderSeed,
+        int nodeId)
+    {
+        int count = displayOptions.Count;
+        System.Random rng = new System.Random(ComputePositiveMixedHash(orderSeed, nodeId + 997));
+
+        for (int i = count - 1; i > 0; i--)
+        {
+            int swapIndex = rng.Next(i + 1);
+            (displayOptions[i], displayOptions[swapIndex]) = (displayOptions[swapIndex], displayOptions[i]);
+        }
+
+        bool isOriginalOrder = true;
+        for (int i = 1; i < count; i++)
+        {
+            if (displayOptions[i].realOptionIndex < displayOptions[i - 1].realOptionIndex)
+            {
+                isOriginalOrder = false;
+                break;
+            }
+        }
+
+        if (isOriginalOrder && count >= 2)
+        {
+            int swapPartner = 1 + (ComputePositiveMixedHash(orderSeed, nodeId + 31) % (count - 1));
+            (displayOptions[0], displayOptions[swapPartner]) = (displayOptions[swapPartner], displayOptions[0]);
+        }
+    }
+
+    private static int ComputePositiveMixedHash(int seed, int salt)
+    {
+        unchecked
+        {
+            uint hash = (uint)seed ^ ((uint)salt * 0x9E3779B9u);
+            hash ^= hash >> 16;
+            hash *= 0x85EBCA6Bu;
+            hash ^= hash >> 13;
+            hash *= 0xC2B2AE35u;
+            hash ^= hash >> 16;
+            return (int)(hash & 0x7FFFFFFFu);
+        }
+    }
+
     /// <summary>
     /// Updates the buttons texts with the current node info, filtering/locking options by Reputation conditions,
     /// and adapting layout for 1, 2, 3, or 4 visible options.
@@ -152,6 +434,7 @@ public class OptionsChanger : MonoBehaviour
             }
         }
 
+        ReorderDisplayOptions(_currentNode, displayOptions);
         int visibleCount = displayOptions.Count;
 
         // Populate and enable/disable individual UI button slots

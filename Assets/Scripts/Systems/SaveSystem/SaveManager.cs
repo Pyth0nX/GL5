@@ -829,10 +829,16 @@ public class SaveManager : MonoBehaviour
 
         if (ObjectivesManager.Instance != null)
         {
+            ResolveRestoredObjectiveForSave(
+                saveData,
+                out int resolvedObjId,
+                out int resolvedProgress,
+                out bool resolvedActive);
             ObjectivesManager.Instance.RestoreObjectiveState(
-                saveData.currentObjectiveId,
-                saveData.currentObjectiveProgress,
-                saveData.isCurrentObjectiveActive);
+                resolvedObjId,
+                resolvedProgress,
+                resolvedActive,
+                Mathf.Max(1, saveData.currentDay));
         }
     }
 
@@ -891,6 +897,7 @@ public class SaveManager : MonoBehaviour
     public static void ResetRuntimeGameplayManagers()
     {
         DayManager.ClearQueuedTestStart();
+        DailyNarrativeFlowController.ResetRuntimeState();
         TransitionManager.Instance?.ResetCutsceneState();
         PhoneNotificationController.Instance?.ClearAllNotifications();
         AppStoreManager.ClearPersistedInstalledApps();
@@ -969,11 +976,19 @@ public class SaveManager : MonoBehaviour
         // Re-broadcast objective and reputation states so newly initialized HUD elements update
         if (ObjectivesManager.Instance != null)
         {
+            ResolveRestoredObjectiveForSave(
+                saveData,
+                out int resolvedObjId,
+                out int resolvedProgress,
+                out bool resolvedActive);
             ObjectivesManager.Instance.RestoreObjectiveState(
-                saveData.currentObjectiveId,
-                saveData.currentObjectiveProgress,
-                saveData.isCurrentObjectiveActive);
+                resolvedObjId,
+                resolvedProgress,
+                resolvedActive,
+                Mathf.Max(1, saveData.currentDay));
         }
+
+        EnsureInteractablesForMigratedSave(SceneManager.GetActiveScene(), saveData);
 
         var reputationManager = FindAnyObjectByType<ReputationManager>(FindObjectsInactive.Include);
         if (reputationManager != null)
@@ -1095,6 +1110,262 @@ public class SaveManager : MonoBehaviour
             if (lookup.TryGetValue(path, out bool canInteract))
             {
                 item.SetCanInteract(canInteract);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Validates and migrates a saved objective before restoration so obsolete or corrupted IDs
+    /// never revert a Day 2-5 save back to the Day 1 tutorial objective.
+    /// </summary>
+    public static void ResolveRestoredObjectiveForSave(
+        GameSaveData saveData,
+        out int resolvedId,
+        out int resolvedProgress,
+        out bool resolvedActive)
+    {
+        if (saveData == null)
+        {
+            resolvedId = ObjectivesManager.ClearObjectiveSentinel;
+            resolvedProgress = 0;
+            resolvedActive = false;
+            return;
+        }
+
+        int savedDay = Mathf.Max(1, saveData.currentDay);
+        int savedId = saveData.currentObjectiveId;
+
+        if (!saveData.isCurrentObjectiveActive || savedId < 0)
+        {
+            resolvedId = ObjectivesManager.ClearObjectiveSentinel;
+            resolvedProgress = 0;
+            resolvedActive = false;
+            return;
+        }
+
+        if (ObjectivesManager.IsRemovedObsoleteObjectiveId(savedId))
+        {
+            resolvedId = ObjectivesManager.ClearObjectiveSentinel;
+            resolvedProgress = 0;
+            resolvedActive = false;
+            return;
+        }
+
+        if (savedId == 43)
+        {
+            resolvedId = 10;
+            resolvedProgress = 0;
+            resolvedActive = true;
+            return;
+        }
+
+        if (savedDay <= 1)
+        {
+            resolvedId = savedId;
+            resolvedProgress = saveData.currentObjectiveProgress;
+            resolvedActive = saveData.isCurrentObjectiveActive;
+            return;
+        }
+
+        // Day 2+ save: keep valid non-tutorial IDs (>= 2) present in ObjectivesManager.
+        if (savedId >= 2 &&
+            (ObjectivesManager.Instance == null || ObjectivesManager.Instance.GetObjectiveById(savedId) != null))
+        {
+            resolvedId = savedId;
+            resolvedProgress = saveData.currentObjectiveProgress;
+            resolvedActive = true;
+            return;
+        }
+
+        // Recover corrupted/legacy Day 2+ saves whose currentObjectiveId defaulted/regressed to 0 or an unknown ID.
+        if (ObjectivesManager.Instance != null)
+        {
+            int byTextId = ObjectivesManager.Instance.FindNonTutorialObjectiveIdByDisplayText(saveData.currentObjective);
+            if (byTextId >= 2)
+            {
+                resolvedId = byTextId;
+                resolvedProgress = saveData.currentObjectiveProgress;
+                resolvedActive = true;
+                return;
+            }
+        }
+
+        int inferredId = InferNonTutorialObjectiveForLaterDay(saveData, savedDay);
+        if (inferredId >= 2)
+        {
+            resolvedId = inferredId;
+            resolvedProgress = 0;
+            resolvedActive = true;
+        }
+        else
+        {
+            resolvedId = ObjectivesManager.ClearObjectiveSentinel;
+            resolvedProgress = 0;
+            resolvedActive = false;
+        }
+    }
+
+    private static int InferNonTutorialObjectiveForLaterDay(GameSaveData saveData, int day)
+    {
+        bool inSchool = string.Equals(saveData.sceneName, "School", StringComparison.OrdinalIgnoreCase);
+        if (inSchool)
+        {
+            bool classFinished = NPCData.IsSchoolClassFinished() ||
+                                 HasSavedInteractableEnabled(saveData, "SchoolDoor");
+            if (classFinished)
+            {
+                return day switch
+                {
+                    2 => 12,
+                    3 => HasPendingContactNode(saveData, "Noah", 31) ? ObjectivesManager.ClearObjectiveSentinel : 20,
+                    4 => 27,
+                    5 => 35,
+                    _ => 5
+                };
+            }
+
+            return day switch
+            {
+                2 => 10,
+                3 => 18,
+                4 => 25,
+                5 => 33,
+                _ => 3
+            };
+        }
+
+        switch (day)
+        {
+            case 2:
+                if (HasPendingContactNode(saveData, "Alex", 15))
+                {
+                    return 8;
+                }
+                return ObjectivesManager.ClearObjectiveSentinel;
+
+            case 3:
+                if (HasPendingContactNode(saveData, "Noah", 29, 356))
+                {
+                    return 16;
+                }
+                return ObjectivesManager.ClearObjectiveSentinel;
+
+            case 4:
+                if (HasPendingContactNode(saveData, "Unknown", 45, 355) ||
+                    HasPendingContactNode(saveData, "Unknown Number", 45, 355))
+                {
+                    return 23;
+                }
+                if (HasPendingContactNode(saveData, "Riley", 56, 360))
+                {
+                    return 29;
+                }
+                return ObjectivesManager.ClearObjectiveSentinel;
+
+            case 5:
+                if (HasPendingContactNode(saveData, "Riley", 57, 361))
+                {
+                    return 31;
+                }
+                if (HasPendingContactNode(saveData, "Riley", 59, 63, 67, 189, 190, 191, 192, 193, 194, 195, 362, 363, 364, 365))
+                {
+                    return 36;
+                }
+                return ObjectivesManager.ClearObjectiveSentinel;
+
+            default:
+                return ObjectivesManager.ClearObjectiveSentinel;
+        }
+    }
+
+    private static bool HasPendingContactNode(GameSaveData saveData, string contactName, params int[] nodeIds)
+    {
+        if (saveData?.contactNarrativeProgress == null || nodeIds == null || nodeIds.Length == 0)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < saveData.contactNarrativeProgress.Count; i++)
+        {
+            ContactNarrativeSaveData entry = saveData.contactNarrativeProgress[i];
+            if (entry == null || !string.Equals(entry.contactName, contactName, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!entry.hasNewMessages)
+            {
+                return false;
+            }
+
+            for (int j = 0; j < nodeIds.Length; j++)
+            {
+                if (entry.currentNarrativeNodeId == nodeIds[j])
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return false;
+    }
+
+    private static bool HasSavedInteractableEnabled(GameSaveData saveData, string objectNameContains)
+    {
+        if (saveData?.sceneInteractables == null || string.IsNullOrEmpty(objectNameContains))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < saveData.sceneInteractables.Count; i++)
+        {
+            SceneInteractableSaveData entry = saveData.sceneInteractables[i];
+            if (!string.IsNullOrEmpty(entry.hierarchyPath) &&
+                entry.hierarchyPath.IndexOf(objectNameContains, StringComparison.OrdinalIgnoreCase) >= 0 &&
+                entry.canInteract)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void EnsureInteractablesForMigratedSave(Scene scene, GameSaveData saveData)
+    {
+        if (!scene.IsValid() || !scene.isLoaded || saveData == null)
+        {
+            return;
+        }
+
+        if (!string.Equals(scene.name, "Home", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        bool needDoor = ObjectivesManager.IsRemovedGoToSchoolObjectiveId(saveData.currentObjectiveId);
+        bool needBed = ObjectivesManager.IsRemovedGoToSleepObjectiveId(saveData.currentObjectiveId);
+        if (!needDoor && !needBed)
+        {
+            return;
+        }
+
+        EventInteractable[] interactables = FindObjectsByType<EventInteractable>(FindObjectsInactive.Include);
+        for (int i = 0; i < interactables.Length; i++)
+        {
+            EventInteractable item = interactables[i];
+            if (item == null || item.gameObject.scene != scene) continue;
+
+            if (needDoor && item.PublishesEvent("OpenMap"))
+            {
+                item.EnableInteraction();
+            }
+
+            if (needBed && item.PublishesEvent("SleepTransition"))
+            {
+                item.EnableInteraction();
             }
         }
     }

@@ -33,6 +33,8 @@ public class MessagesManager : MonoBehaviour
     [SerializeField]
     private Dictionary<Name, List<Message>> _contactsMessages = new(); // Dictionary of SMS messages keyed by contact name
 
+    public const string BlockedContactVarPrefix = "BlockedContact_";
+
     [SerializeField]
     private Dictionary<Name, List<Message>> _connectMessages = new(); // Dictionary of Connect social messages keyed by contact name
 
@@ -44,7 +46,7 @@ public class MessagesManager : MonoBehaviour
         "There's no reason to send a picture at the moment.",
         "Better not share any photos unless they ask for one.",
         "Sending a photo now doesn't make sense.",
-        "Hold on—I don't need to attach a picture right now.",
+        "Hold on, I don't need to attach a picture right now.",
         "I'd rather keep my photos to myself for now.",
         "Not the right time to send an image."
     };
@@ -160,6 +162,9 @@ public class MessagesManager : MonoBehaviour
         if (EventBus.Instance != null)
         {
             EventBus.Instance.Subscribe("Campaign_Completed", OnNarrativeCompleted);
+            EventBus.Instance.Subscribe("Choice7_Safe", OnNoahBlocked);
+            EventBus.Instance.Subscribe("Choice8_Safe", OnNoahBlocked);
+            EventBus.Instance.Subscribe("Choice8_Neutral", OnNoahBlocked);
         }
     }
 
@@ -168,7 +173,74 @@ public class MessagesManager : MonoBehaviour
         if (EventBus.Instance != null)
         {
             EventBus.Instance.Unsubscribe("Campaign_Completed", OnNarrativeCompleted);
+            EventBus.Instance.Unsubscribe("Choice7_Safe", OnNoahBlocked);
+            EventBus.Instance.Unsubscribe("Choice8_Safe", OnNoahBlocked);
+            EventBus.Instance.Unsubscribe("Choice8_Neutral", OnNoahBlocked);
         }
+    }
+
+    private void OnNoahBlocked()
+    {
+        SetContactBlocked("Noah", true);
+    }
+
+    public static void SetContactBlocked(string contactName, bool blocked = true)
+    {
+        if (string.IsNullOrWhiteSpace(contactName))
+        {
+            return;
+        }
+
+        string trimmed = contactName.Trim();
+        DecisionDataManager.Instance?.SetOrAddIntVariable(
+            BlockedContactVarPrefix + trimmed,
+            blocked ? 1 : 0,
+            $"Whether contact {trimmed} is blocked");
+    }
+
+    public bool IsContactBlocked(string contactName)
+    {
+        if (string.IsNullOrWhiteSpace(contactName))
+        {
+            return false;
+        }
+
+        string trimmed = contactName.Trim();
+        if (DecisionDataManager.Instance != null &&
+            DecisionDataManager.Instance.GetIntVariable(BlockedContactVarPrefix + trimmed, 0) > 0)
+        {
+            return true;
+        }
+
+        if (string.Equals(trimmed, "Noah", StringComparison.OrdinalIgnoreCase))
+        {
+            Contact noah = GetContactByName("Noah");
+            if (noah != null && !noah.HasNewMessages())
+            {
+                int nid = noah.NarrativeNode();
+                if (nid == 37 || nid == 41 || nid == 42)
+                {
+                    return true;
+                }
+            }
+
+            if (DayManager.Instance != null && DayManager.Instance.GetCurrentDay() >= 4)
+            {
+                if (DayManager.Instance.TryGetRecordedChoice(7, out DayManager.TestRoute r7) &&
+                    r7 == DayManager.TestRoute.Safe)
+                {
+                    return true;
+                }
+
+                if (DayManager.Instance.TryGetRecordedChoice(8, out DayManager.TestRoute r8) &&
+                    (r8 == DayManager.TestRoute.Safe || r8 == DayManager.TestRoute.Neutral))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private void OnNarrativeCompleted()

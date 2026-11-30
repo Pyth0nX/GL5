@@ -384,6 +384,8 @@ public class InputManager : MonoBehaviour
     #endregion
 
     #region Enablers
+    public bool IsMovementMapEnabled => _pMovementMap != null && _pMovementMap.enabled;
+
     public void EnableMovementMap()
     {
         _pMovementMap?.Enable();

@@ -163,7 +163,21 @@ public static class PhoneTextClassifier
         { "bf", "boyfriend" },
         { "gf", "girlfriend" },
         { "bff", "best friend" },
-        { "sus", "suspicious" }
+        { "sus", "suspicious" },
+        { "gr8", "great" },
+        { "af", "very" },
+        { "smh", "shaking my head" },
+        { "lmao", "laughing" },
+        { "lol", "laughing" },
+        { "bro", "brother" },
+        { "bruh", "brother" },
+        { "gud", "good" },
+        { "amazng", "amazing" },
+        { "awsm", "awesome" },
+        { "exhaustd", "exhausted" },
+        { "tirdd", "tired" },
+        { "msgs", "messages" },
+        { "dms", "messages" }
     };
 
     private static readonly string[] SafeGeneralPatterns =
@@ -197,8 +211,12 @@ public static class PhoneTextClassifier
 
     private static readonly HashSet<string> NegationTokens = new HashSet<string>(StringComparer.Ordinal)
     {
-        "not", "no", "never", "refuse", "stop", "cannot", "avoid", "wont", "dont", "nope", "neither", "decline", "without",
-        "nah", "quit", "cease", "refusing", "declining"
+        "not", "no", "never", "cannot", "wont", "dont", "nope", "neither", "without", "nah"
+    };
+
+    private static readonly HashSet<string> DisclosureRejectionTokens = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "refuse", "refusing", "decline", "declining", "avoid", "stop", "quit", "cease"
     };
 
     private static readonly string[] SensitiveDisclosureTokens =
@@ -206,7 +224,7 @@ public static class PhoneTextClassifier
         "school", "rainfall", "street", "avenue", "road", "park", "address", "home", "house",
         "live", "route", "walk", "gate", "bus", "age", "old", "grade", "sophomore", "fifteen", "15",
         "password", "login", "email", "account", "details", "selfie", "picture", "photo",
-        "instagram", "snapchat", "location"
+        "instagram", "snapchat", "location", "name"
     };
 
     private static readonly Dictionary<string, string[]> ExpandedAbbreviationMap;
@@ -259,12 +277,14 @@ public static class PhoneTextClassifier
         int neutralScore = 0;
         int riskyScore = 0;
 
+        bool applySafetyHeuristics = node == null || node.ApplyOnlineSafetyHeuristics();
+
         Option[] options = node != null ? node.Options() : null;
         if (options != null)
         {
             if (options.Length > SafeRouteIndex && options[SafeRouteIndex] != null)
             {
-                safeScore += ScoreKeywords(inputTokens, options[SafeRouteIndex].matchKeywords, suppressIfNegated: false);
+                safeScore += ScoreKeywords(inputTokens, options[SafeRouteIndex].matchKeywords, suppressIfNegated: true);
             }
 
             if (options.Length > NeutralRouteIndex && options[NeutralRouteIndex] != null)
@@ -278,13 +298,16 @@ public static class PhoneTextClassifier
             }
         }
 
-        safeScore += ScoreGeneralPatterns(inputTokens, CompiledSafeGeneralPatterns, suppressIfNegated: false);
-        riskyScore += ScoreGeneralPatterns(inputTokens, CompiledRiskyGeneralPatterns, suppressIfNegated: true);
-
-        // Negated mentions of sensitive concepts ("I won't tell you my school/address") reinforce Safe.
-        if (ContainsNegatedSensitiveDisclosure(inputTokens))
+        if (applySafetyHeuristics)
         {
-            safeScore += PhraseMatchWeight;
+            safeScore += ScoreGeneralPatterns(inputTokens, CompiledSafeGeneralPatterns, suppressIfNegated: false);
+            riskyScore += ScoreGeneralPatterns(inputTokens, CompiledRiskyGeneralPatterns, suppressIfNegated: true);
+
+            // Negated mentions of sensitive concepts ("I won't tell you my school/address") reinforce Safe.
+            if (ContainsNegatedSensitiveDisclosure(inputTokens))
+            {
+                safeScore += PhraseMatchWeight;
+            }
         }
 
         if (safeScore > riskyScore && safeScore >= neutralScore && safeScore > 0)
@@ -516,9 +539,17 @@ public static class PhoneTextClassifier
             }
 
             int matchIndex = FindTokenPatternMatch(inputTokens, pattern);
-            if (matchIndex >= 0 && (!suppressIfNegated || !IsTokenNegated(inputTokens, matchIndex)))
+            if (matchIndex >= 0)
             {
-                score += pattern.KeywordWeight;
+                string firstTok = pattern.Tokens[0];
+                bool immediatelyNegated = matchIndex > 0 &&
+                    (inputTokens[matchIndex - 1] == "not" || inputTokens[matchIndex - 1] == "never");
+                bool patternIsExplicitNegation = NegationTokens.Contains(firstTok) ||
+                    (DisclosureRejectionTokens.Contains(firstTok) && !immediatelyNegated);
+                if (!suppressIfNegated || patternIsExplicitNegation || !IsTokenNegated(inputTokens, matchIndex))
+                {
+                    score += pattern.KeywordWeight;
+                }
             }
         }
 
@@ -585,30 +616,75 @@ public static class PhoneTextClassifier
                 }
             }
 
-            // Avoid treating unsupervised-home disclosures ("parents are never home", "mom is not home") as privacy refusals.
+            // Avoid treating locative/family references ("not telling anyone at home", "parents are never home") as home-address refusals.
             if (IsFuzzyTokenMatch(token, "home") || IsFuzzyTokenMatch(token, "house"))
             {
-                bool hasFamilyContext = false;
-                int start = Math.Max(0, i - 4);
-                for (int k = start; k < i; k++)
+                if (i >= 1 && string.Equals(inputTokens[i - 1], "at", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                bool hasUnsupervisedContext = false;
+                int start = Math.Max(0, i - 6);
+                int end = Math.Min(inputTokens.Count - 1, i + 4);
+                for (int k = start; k <= end; k++)
                 {
                     string ctx = inputTokens[k];
-                    if (ctx == "parents" || ctx == "mom" || ctx == "dad" || ctx == "family" || ctx == "nobody")
+                    if (ctx == "parents" || ctx == "mom" || ctx == "dad" || ctx == "family" ||
+                        ctx == "nobody" || ctx == "they" || ctx == "empty" || ctx == "alone" ||
+                        ctx == "myself" || ctx == "unsupervised")
                     {
-                        hasFamilyContext = true;
+                        hasUnsupervisedContext = true;
                         break;
                     }
                 }
-                if (hasFamilyContext)
+                if (hasUnsupervisedContext)
                 {
                     continue;
                 }
             }
 
-            if (IsTokenNegated(inputTokens, i))
+            if (IsTokenNegated(inputTokens, i) || IsTokenRejectedForDisclosure(inputTokens, i))
             {
                 return true;
             }
+        }
+
+        return false;
+    }
+
+    private static bool IsTokenRejectedForDisclosure(List<string> inputTokens, int tokenIndex)
+    {
+        int lookbackStart = Math.Max(0, tokenIndex - 6);
+        for (int j = tokenIndex - 1; j >= lookbackStart; j--)
+        {
+            string tok = inputTokens[j];
+            if (IsClauseBoundaryToken(inputTokens, j, tok))
+            {
+                break;
+            }
+
+            if (DisclosureRejectionTokens.Contains(tok))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsClauseBoundaryToken(List<string> inputTokens, int index, string tok)
+    {
+        if (tok == "but" || tok == "though" || tok == "however" || tok == "anyway" ||
+            tok == "instead" || tok == "rather" || tok == "so" || tok == "because")
+        {
+            return true;
+        }
+
+        if ((tok == "i" || tok == "we") && index > 0)
+        {
+            string prev = inputTokens[index - 1];
+            return prev == "no" || prev == "nope" || prev == "nah";
         }
 
         return false;
@@ -620,9 +696,20 @@ public static class PhoneTextClassifier
         for (int j = tokenIndex - 1; j >= lookbackStart; j--)
         {
             string tok = inputTokens[j];
-            if (tok == "but" || tok == "though" || tok == "however" || tok == "anyway")
+            if (IsClauseBoundaryToken(inputTokens, j, tok))
             {
                 break;
+            }
+
+            if (tok == "not" && j + 1 < tokenIndex && inputTokens[j + 1] == "know")
+            {
+                bool followedByPerson = j + 2 < tokenIndex &&
+                    (inputTokens[j + 2] == "you" || inputTokens[j + 2] == "him" ||
+                     inputTokens[j + 2] == "her" || inputTokens[j + 2] == "them");
+                if (!followedByPerson)
+                {
+                    continue;
+                }
             }
 
             if (NegationTokens.Contains(tok))
@@ -684,13 +771,22 @@ public static class PhoneTextClassifier
             }
         }
 
-        // Fallback: allow matching phrases written without spaces (e.g. "rainfallschool").
+        // Fallback: allow matching compound words written without spaces (e.g. "rainfallschool").
         string joinedPattern = pattern.JoinedCompact;
         if (joinedPattern.Length >= 7)
         {
+            bool allowMinorTypo = joinedPattern.Length >= 10 && !NegationTokens.Contains(patternTokens[0]);
             for (int i = 0; i < inputTokens.Count; i++)
             {
-                if (IsFuzzyTokenMatch(inputTokens[i], joinedPattern))
+                string inputTok = inputTokens[i];
+                if (string.Equals(inputTok, joinedPattern, StringComparison.Ordinal))
+                {
+                    return i;
+                }
+
+                if (allowMinorTypo &&
+                    Math.Abs(inputTok.Length - joinedPattern.Length) <= 1 &&
+                    WithinLevenshteinDistance(inputTok, joinedPattern, 1))
                 {
                     return i;
                 }
@@ -724,7 +820,7 @@ public static class PhoneTextClassifier
     private static int GetAllowedEditDistance(int wordLength)
     {
         if (wordLength <= 3) return 0;
-        if (wordLength <= 6) return 1;
+        if (wordLength <= 7) return 1;
         return 2;
     }
 

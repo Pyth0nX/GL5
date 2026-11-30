@@ -296,7 +296,7 @@ public class ScenarioNodeUI : MonoBehaviour,
     [SerializeField] private UnityEngine.UI.Outline _outline;
     [SerializeField] private TextMeshProUGUI _labelText;
 
-    [Header("Custom Sprites (Optional — falls back to procedural if unassigned)")]
+    [Header("Custom Sprites (Optional - falls back to procedural if unassigned)")]
     [Tooltip("Optional custom normal sprite assigned directly on the node prefab.")]
     [SerializeField] private Sprite _customNormalSprite;
 
