@@ -9,6 +9,12 @@ public partial class ConnectAppManager : MonoBehaviour
 {
     public static ConnectAppManager Instance { get; private set; }
 
+    public static bool IsNavigationTutorialActive =>
+        Instance != null &&
+        Instance._navTutorialActive &&
+        Instance._navTutorialOverlay != null &&
+        Instance._navTutorialOverlay.activeInHierarchy;
+
     private static readonly Color ScreenBgLight = new Color(0.985f, 0.985f, 0.992f, 1f);
     private static readonly Color CardWhite = new Color(1f, 1f, 1f, 1f);
     private static readonly Color CardSurfaceSoft = new Color(0.953f, 0.957f, 0.976f, 1f);
@@ -38,7 +44,6 @@ public partial class ConnectAppManager : MonoBehaviour
     private static ConnectProfileData s_profileData = new ConnectProfileData();
     private static readonly List<ConnectPostData> s_posts = new List<ConnectPostData>();
     private static string s_focusedCommentsPostId = string.Empty;
-    private static bool s_day2CommentsOpenedPendingTrigger;
     private static ConnectTab s_activeTab = ConnectTab.Messages;
     private static bool s_staticSubscriptionsBound;
     private static readonly List<KeyValuePair<string, Action>> s_eventSubscriptions = new List<KeyValuePair<string, Action>>();
@@ -50,7 +55,6 @@ public partial class ConnectAppManager : MonoBehaviour
         s_profileData = new ConnectProfileData();
         s_posts.Clear();
         s_focusedCommentsPostId = string.Empty;
-        s_day2CommentsOpenedPendingTrigger = false;
         s_activeTab = ConnectTab.Messages;
         s_staticSubscriptionsBound = false;
         Instance = null;
@@ -222,6 +226,11 @@ public partial class ConnectAppManager : MonoBehaviour
 
     public void SelectInitialTabOnOpen(bool preferMessagesIfUnread = true)
     {
+        if (_navTutorialActive)
+        {
+            return;
+        }
+
         if (preferMessagesIfUnread && MessagesManager.Instance != null &&
             MessagesManager.Instance.GetChannelUnreadCount(MessagingChannel.Connect) > 0)
         {
@@ -233,7 +242,7 @@ public partial class ConnectAppManager : MonoBehaviour
     {
         if (_navTutorialActive)
         {
-            FinishNavigationTutorial(reRender: false);
+            return;
         }
 
         s_activeTab = tab;
@@ -260,7 +269,7 @@ public partial class ConnectAppManager : MonoBehaviour
     {
         if (_navTutorialActive)
         {
-            FinishNavigationTutorial(reRender: false);
+            HideNavigationTutorialVisuals();
         }
 
         if (_createProfileView != null) _createProfileView.SetActive(false);
@@ -304,7 +313,10 @@ public partial class ConnectAppManager : MonoBehaviour
     {
         if (_navTutorialActive)
         {
-            FinishNavigationTutorial(reRender: true);
+            if (_navTutorialStep > 0)
+            {
+                ShowNavigationTutorialStep(_navTutorialStep - 1);
+            }
             return true;
         }
 

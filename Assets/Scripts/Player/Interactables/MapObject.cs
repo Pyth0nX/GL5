@@ -163,6 +163,26 @@ public class MapObject : IInteractable
         return false;
     }
 
+    private string ResolveUnavailableMessage()
+    {
+        if (IsSchoolTravelExitDoor() &&
+            (DayManager.Instance == null || DayManager.Instance.GetCurrentDay() == 1) &&
+            UIManager.Instance != null)
+        {
+            if (UIManager.Instance.IsConnectDownloadAvailable && !UIManager.Instance.IsConnectInstalled)
+            {
+                return "I should download Connect first.";
+            }
+
+            if (UIManager.Instance.IsConnectInstalled && !UIManager.Instance.IsConnectProfileCreated)
+            {
+                return "I should create my Connect profile first.";
+            }
+        }
+
+        return _notAvailableMessage;
+    }
+
     public void EnableInteraction()
     {
         if (IsSchoolTravelExitDoor() && ObjectivesManager.Instance != null)
@@ -226,12 +246,13 @@ public class MapObject : IInteractable
                 return;
             }
 
-            if (UIManager.Instance != null && !string.IsNullOrEmpty(_notAvailableMessage))
+            string unavailableMessage = ResolveUnavailableMessage();
+            if (UIManager.Instance != null && !string.IsNullOrEmpty(unavailableMessage))
             {
                 UIManager.Instance.ShowTemporaryMessage(
-                    _notAvailableMessage,
+                    unavailableMessage,
                     UIManager.UnavailableInteractionColor,
-                    2f);
+                    2.5f);
             }
             return;
         }

@@ -281,6 +281,12 @@ public class MessagesUI : MonoBehaviour
     public void RefreshContacts()
     {
         if (contactListContainer == null) return;
+        if (Application.isPlaying && !contactListContainer.gameObject.activeInHierarchy)
+        {
+            return;
+        }
+
+        SelectableRegistrySanitizer.RebuildRegistryIfNeeded(forceRebuild: false, reason: "MessagesUI.RefreshContacts.Before");
 
         for (int i = contactListContainer.childCount - 1; i >= 0; i--)
         {
@@ -293,6 +299,7 @@ public class MessagesUI : MonoBehaviour
                 DestroyImmediate(child);
         }
         CreateContacts();
+        SelectableRegistrySanitizer.RebuildRegistryIfNeeded(forceRebuild: false, reason: "MessagesUI.RefreshContacts.After");
         ConnectAppManager.Instance?.RefreshMessagesEmptyState();
     }
 
@@ -746,6 +753,8 @@ public class MessagesUI : MonoBehaviour
         UpdateContactNameHeader();
         EnsureQuickGalleryButton();
 
+        if (MessagesManager.Instance == null) return;
+
         List<Message> currentContactMessages = MessagesManager.Instance.GetCurrentContactMessages();
         ClearMessages();
         if (currentContactMessages != null && currentContactMessages.Count > 0)
@@ -753,6 +762,7 @@ public class MessagesUI : MonoBehaviour
             float availableWidth = GetAvailableWidth();
             foreach (Message message in currentContactMessages)
             {
+                if (message == null) continue;
                 InstantiateHistoricalMessage(message, availableWidth);
             }
 
@@ -782,6 +792,7 @@ public class MessagesUI : MonoBehaviour
 
     public void AddMessage(Message message)
     {
+        if (message == null) return;
         _pendingMessages.Enqueue(message);
         if (_processQueueCoroutine == null && gameObject.activeInHierarchy)
         {
@@ -803,9 +814,11 @@ public class MessagesUI : MonoBehaviour
     private IEnumerator ProcessMessageQueue()
     {
         _isAnimating = true;
+        yield return null;
         while (_pendingMessages.Count > 0)
         {
             Message msg = _pendingMessages.Dequeue();
+            if (msg == null) continue;
             yield return StartCoroutine(AnimateMessage(msg));
         }
         _isAnimating = false;
@@ -863,15 +876,22 @@ public class MessagesUI : MonoBehaviour
 
     private IEnumerator AnimateMessage(Message message)
     {
+        if (message == null || messagesContainer == null) yield break;
+
         int animationStartFrame = Time.frameCount;
         float animationStartTime = Time.unscaledTime;
         float availableWidth = GetAvailableWidth();
+        float safeDotInterval = Mathf.Max(0.05f, npcDotInterval);
+        float safeTypewriterSpeed = Mathf.Max(0.005f, playerTypewriterSpeed);
         bool isSelfieToken = TryGetSelfieTokenSprite(message, out Sprite tokenSprite);
 
         if (message.HasImage() || isSelfieToken)
         {
             GameObject prefabToUse = (imageMessagePrefab != null) ? imageMessagePrefab : messagePrefab;
+            if (prefabToUse == null) yield break;
+
             GameObject messageGO = Instantiate(prefabToUse, messagesContainer);
+            if (messageGO == null) yield break;
             CleanUpConflictingComponents(messageGO);
 
             Sprite sprite = isSelfieToken ? tokenSprite : LoadSprite(message.ImagePath());
@@ -893,7 +913,7 @@ public class MessagesUI : MonoBehaviour
 
                     elapsed += Time.deltaTime;
                     dotTimer += Time.deltaTime;
-                    if (dotTimer >= npcDotInterval)
+                    if (dotTimer >= safeDotInterval)
                     {
                         dotTimer = 0f;
                         dotCount = (dotCount % 3) + 1;
@@ -903,6 +923,7 @@ public class MessagesUI : MonoBehaviour
                         }
                     }
                     yield return null;
+                    if (messageGO == null) yield break;
                 }
 
                 Image photoImage = null;
@@ -930,11 +951,15 @@ public class MessagesUI : MonoBehaviour
                 ApplyImageMessageDimensions(messageGO, message, sprite, availableWidth, showPhoto: true, ignoreCaption: isSelfieToken);
                 RefreshLayoutAndScroll();
                 yield return new WaitForSeconds(0.1f);
+                if (messageGO == null) yield break;
             }
         }
         else
         {
+            if (messagePrefab == null) yield break;
+
             GameObject messageGO = Instantiate(messagePrefab, messagesContainer);
+            if (messageGO == null) yield break;
             CleanUpConflictingComponents(messageGO);
 
             TextMeshProUGUI messageText = messageGO.GetComponentInChildren<TextMeshProUGUI>();
@@ -963,7 +988,7 @@ public class MessagesUI : MonoBehaviour
                     elapsed += Time.deltaTime;
                     dotTimer += Time.deltaTime;
 
-                    if (dotTimer >= npcDotInterval)
+                    if (dotTimer >= safeDotInterval)
                     {
                         dotTimer = 0f;
                         dotCount = (dotCount % 3) + 1;
@@ -974,6 +999,7 @@ public class MessagesUI : MonoBehaviour
                     }
 
                     yield return null;
+                    if (messageGO == null) yield break;
                 }
 
                 if (messageText != null)
@@ -1008,14 +1034,15 @@ public class MessagesUI : MonoBehaviour
                         }
 
                         charTimer += Time.deltaTime;
-                        while (charTimer >= playerTypewriterSpeed && visibleChars < totalCharacters)
+                        while (charTimer >= safeTypewriterSpeed && visibleChars < totalCharacters)
                         {
-                            charTimer -= playerTypewriterSpeed;
+                            charTimer -= safeTypewriterSpeed;
                             visibleChars++;
                             messageText.maxVisibleCharacters = visibleChars;
                         }
 
                         yield return null;
+                        if (messageGO == null || messageText == null) yield break;
                     }
 
                     messageText.maxVisibleCharacters = totalCharacters;
@@ -1346,6 +1373,13 @@ public class MessagesUI : MonoBehaviour
         Vector4 border = sourceSprite.rect.height >= 64f
             ? new Vector4(24f, 24f, 26f, 20f)
             : new Vector4(24f, 20f, 26f, 20f);
+
+        float maxHorizontal = Mathf.Max(0f, sourceSprite.rect.width * 0.45f);
+        float maxVertical = Mathf.Max(0f, sourceSprite.rect.height * 0.45f);
+        border.x = Mathf.Min(border.x, maxHorizontal);
+        border.z = Mathf.Min(border.z, maxHorizontal);
+        border.y = Mathf.Min(border.y, maxVertical);
+        border.w = Mathf.Min(border.w, maxVertical);
 
         Sprite sliced = Sprite.Create(
             sourceSprite.texture,

@@ -162,7 +162,6 @@ public partial class ConnectAppManager
         SyncProfilePhotoDecisionVariable();
 
         s_focusedCommentsPostId = string.Empty;
-        s_day2CommentsOpenedPendingTrigger = false;
         s_activeTab = ConnectTab.Messages;
         Instance?.HideNavigationTutorialVisuals();
         Instance?.RefreshActiveViewsIfVisible();
@@ -173,7 +172,6 @@ public partial class ConnectAppManager
         s_profileData = new ConnectProfileData();
         s_posts.Clear();
         s_focusedCommentsPostId = string.Empty;
-        s_day2CommentsOpenedPendingTrigger = false;
         s_activeTab = ConnectTab.Messages;
     }
 

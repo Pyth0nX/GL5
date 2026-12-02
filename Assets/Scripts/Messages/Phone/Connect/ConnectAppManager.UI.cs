@@ -1213,12 +1213,12 @@ public partial class ConnectAppManager
         _navTutorialSkipButton = skipGO.GetComponent<Button>();
         DisableNavigation(_navTutorialSkipButton);
         _navTutorialSkipButton.targetGraphic = skipBg;
-        _navTutorialSkipButton.onClick.AddListener(() => FinishNavigationTutorial(reRender: true));
 
         TMP_Text skipLabel = CreateText("SkipLabel", skipGO.transform, "Skip", 13.5f, FontStyles.Bold, MutedSlate);
         StretchRect(skipLabel.rectTransform, Vector2.zero, Vector2.zero);
         skipLabel.alignment = TextAlignmentOptions.MidlineRight;
         skipLabel.raycastTarget = false;
+        skipGO.SetActive(false);
 
         // Title & body
         _navTutorialTitleText = CreateText("Title", cardGO.transform, "Navigating Connect", 20f, FontStyles.Bold, InkDark);
@@ -2366,35 +2366,17 @@ public partial class ConnectAppManager
             return;
         }
 
-        s_day2CommentsOpenedPendingTrigger = true;
-    }
-
-    private static void ClearFocusedCommentsAndHandleClose()
-    {
-        s_focusedCommentsPostId = string.Empty;
-        if (!s_day2CommentsOpenedPendingTrigger)
-        {
-            return;
-        }
-
-        s_day2CommentsOpenedPendingTrigger = false;
-
-        if (DecisionDataManager.Instance != null &&
-            DecisionDataManager.Instance.GetIntVariable(Day2CommentsViewedVar, 0) > 0)
-        {
-            return;
-        }
-
         if (DayManager.Instance != null && DayManager.Instance.TryGetRecordedChoice(5, out _))
         {
             return;
         }
 
-        DecisionDataManager.Instance?.SetOrAddIntVariable(
-            Day2CommentsViewedVar,
-            1,
-            "Player closed Connect comments on Day 2 post after seeing Emma and Sophie comments");
-        EventBus.Instance?.Publish(GameEvents.D2PostCommentsViewed);
+        MessagesManager.Instance?.ScheduleDay2CommentsChoice5AfterDelay(5f);
+    }
+
+    private static void ClearFocusedCommentsAndHandleClose()
+    {
+        s_focusedCommentsPostId = string.Empty;
     }
 
     private static List<ConnectCommentData> GetDisplayCommentsForPost(ConnectPostData post)

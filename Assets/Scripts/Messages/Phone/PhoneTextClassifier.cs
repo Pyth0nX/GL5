@@ -11,7 +11,6 @@ public static class PhoneTextClassifier
     private const int PhraseMatchWeight = 3;
     private const int KeywordMatchWeight = 2;
     private const int GeneralPatternWeight = 1;
-    private const int StackAllocIntThreshold = 256;
     private const int PatternCacheLimit = 32768;
 
     private readonly struct CompiledPattern
@@ -340,9 +339,7 @@ public static class PhoneTextClassifier
         int rowLength = m + 1;
         int totalInts = rowLength * 2;
 
-        Span<int> buffer = totalInts <= StackAllocIntThreshold
-            ? stackalloc int[totalInts]
-            : GetScratchBuffer(totalInts);
+        Span<int> buffer = GetScratchBuffer(totalInts).AsSpan(0, totalInts);
 
         Span<int> previousRow = buffer.Slice(0, rowLength);
         Span<int> currentRow = buffer.Slice(rowLength, rowLength);
@@ -389,9 +386,7 @@ public static class PhoneTextClassifier
         int rowLength = m + 1;
         int totalInts = rowLength * 2;
 
-        Span<int> buffer = totalInts <= StackAllocIntThreshold
-            ? stackalloc int[totalInts]
-            : GetScratchBuffer(totalInts);
+        Span<int> buffer = GetScratchBuffer(totalInts).AsSpan(0, totalInts);
 
         Span<int> previousRow = buffer.Slice(0, rowLength);
         Span<int> currentRow = buffer.Slice(rowLength, rowLength);

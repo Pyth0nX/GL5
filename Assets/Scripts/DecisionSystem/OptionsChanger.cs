@@ -660,7 +660,10 @@ public class OptionsChanger : MonoBehaviour
             }
         }
 
-        Canvas.ForceUpdateCanvases();
+        if (_decisionsPanel != null && _decisionsPanel.activeInHierarchy)
+        {
+            Canvas.ForceUpdateCanvases();
+        }
 
         RectTransform panelRect = _decisionsPanel.GetComponent<RectTransform>();
         float phoneRightX = 252f;
@@ -1026,6 +1029,17 @@ public class OptionsChanger : MonoBehaviour
         }
     }
 
+    private static bool UsesDecisionOverlay(NarrativeNode node)
+    {
+        if (node == null || !node.HasOptions())
+        {
+            return false;
+        }
+
+        return node.DialogueType() != DialogueType.PHONE ||
+               node.ResponseMode() == PhoneResponseMode.DecisionOverlay;
+    }
+
     public void SetCurrentNode(NarrativeNode node, string contactName = null)
     {
         _currentNode = node;
@@ -1042,9 +1056,13 @@ public class OptionsChanger : MonoBehaviour
             _decisionContactName = MessagesManager.Instance.GetCurrentContactName();
         }
 
-        if (_currentNode != null && _currentNode.HasOptions())
+        if (UsesDecisionOverlay(_currentNode))
         {
             UpdateButtonsTexts();
+        }
+        else if (_isPhoneCascadeApplied && (_decisionsPanel == null || !_decisionsPanel.activeSelf))
+        {
+            RestoreDefaultLayout(0);
         }
     }
 

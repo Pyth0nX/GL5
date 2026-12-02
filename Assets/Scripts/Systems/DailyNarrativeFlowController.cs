@@ -349,7 +349,9 @@ public class DailyNarrativeFlowController : MonoBehaviour
 
         while (IsPhoneOverlayBusyForMonologue())
         {
-            if (HasFlag(ConnectAppManager.Day2CommentsViewedVar) || HasFlag(Day2EmmaSophieThoughtFlag))
+            if (HasFlag(ConnectAppManager.Day2CommentsViewedVar) ||
+                HasFlag(Day2EmmaSophieThoughtFlag) ||
+                (MessagesManager.Instance != null && MessagesManager.Instance.IsDay2CommentsChoice5Pending))
             {
                 _day2CommentThoughtCoroutine = null;
                 yield break;
@@ -358,7 +360,9 @@ public class DailyNarrativeFlowController : MonoBehaviour
             yield return null;
         }
 
-        if (!HasFlag(Day2EmmaSophieThoughtFlag) && !HasFlag(ConnectAppManager.Day2CommentsViewedVar))
+        if (!HasFlag(Day2EmmaSophieThoughtFlag) &&
+            !HasFlag(ConnectAppManager.Day2CommentsViewedVar) &&
+            (MessagesManager.Instance == null || !MessagesManager.Instance.IsDay2CommentsChoice5Pending))
         {
             SetFlag(Day2EmmaSophieThoughtFlag, "Day 2 Emma and Sophie comment inner thought shown");
             DialogueManager.Instance?.ShowInnerMonologue(

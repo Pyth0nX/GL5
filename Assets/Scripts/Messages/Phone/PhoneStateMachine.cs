@@ -280,6 +280,13 @@ public class PhoneStateMachine : MonoBehaviour
         PhoneState targetState = (PhoneState)newState;
         if (_currentState == targetState) return;
 
+        if (_currentState == PhoneState.CONNECT &&
+            targetState != PhoneState.CONNECT &&
+            ConnectAppManager.IsNavigationTutorialActive)
+        {
+            return;
+        }
+
         _backButtonState = (int)_currentState;
         ExitCurrentState(targetState);
         _currentState = targetState;

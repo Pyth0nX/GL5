@@ -94,6 +94,8 @@ public class DialogueButton : MonoBehaviour
     private int _lastSendFrame = -1;
     private int _lastBlockedMonologueIndex = -1;
     private string _activeContactName;
+    private bool _pendingSubmitSend;
+    private string _pendingSubmitText;
 
     private void Awake()
     {
@@ -122,6 +124,8 @@ public class DialogueButton : MonoBehaviour
         _isWaitingForTwoOptions = false;
         _narrationDialogueActive = false;
         _blockedMonologueActive = false;
+        _pendingSubmitSend = false;
+        _pendingSubmitText = null;
         StopFreeTextAttentionPulse(resetVisuals: true);
         _wasFreeTextActive = false;
         _lastHighlightedNodeId = -1;
@@ -168,6 +172,17 @@ public class DialogueButton : MonoBehaviour
         RefreshActiveContactTracking();
         UpdateBarState();
         CheckNpcFastForwardInput();
+    }
+
+    private void LateUpdate()
+    {
+        if (_pendingSubmitSend)
+        {
+            _pendingSubmitSend = false;
+            string submitted = _pendingSubmitText;
+            _pendingSubmitText = null;
+            OnSendTriggered(submitted);
+        }
     }
 
     private void RefreshActiveContactTracking()
@@ -419,12 +434,18 @@ public class DialogueButton : MonoBehaviour
         return false;
     }
 
-    private void OnInputSubmit(string _)
+    private void OnInputSubmit(string submittedText)
     {
-        OnSendTriggered();
+        _pendingSubmitText = submittedText;
+        _pendingSubmitSend = true;
     }
 
     private void OnSendTriggered()
+    {
+        OnSendTriggered(null);
+    }
+
+    private void OnSendTriggered(string submittedTextOverride)
     {
         if (Time.frameCount == _lastSendFrame)
         {
@@ -433,6 +454,11 @@ public class DialogueButton : MonoBehaviour
         _lastSendFrame = Time.frameCount;
 
         if (_narrationDialogueActive || _blockedMonologueActive)
+        {
+            return;
+        }
+
+        if (MessagesManager.Instance == null)
         {
             return;
         }
@@ -449,7 +475,10 @@ public class DialogueButton : MonoBehaviour
             return;
         }
 
-        string typedText = _inputField != null ? _inputField.text.Trim() : string.Empty;
+        string rawText = submittedTextOverride != null
+            ? submittedTextOverride
+            : (_inputField != null ? _inputField.text : string.Empty);
+        string typedText = !string.IsNullOrEmpty(rawText) ? rawText.Trim() : string.Empty;
         if (string.IsNullOrEmpty(typedText))
         {
             ShowInnerMonologueLine("I should type something before hitting send.");
@@ -1098,11 +1127,13 @@ public class DialogueButton : MonoBehaviour
             _inputField.DeactivateInputField();
         }
 
-        if (EventSystem.current != null &&
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem != null &&
+            !eventSystem.alreadySelecting &&
             _inputField != null &&
-            EventSystem.current.currentSelectedGameObject == _inputField.gameObject)
+            eventSystem.currentSelectedGameObject == _inputField.gameObject)
         {
-            EventSystem.current.SetSelectedGameObject(null);
+            eventSystem.SetSelectedGameObject(null);
         }
     }
 

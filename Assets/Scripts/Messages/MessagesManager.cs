@@ -39,6 +39,9 @@ public class MessagesManager : MonoBehaviour
         new Dictionary<string, Coroutine>(StringComparer.OrdinalIgnoreCase);
     private Coroutine _outsideChatOutcomeCoroutine;
     private Coroutine _day2Choice5Coroutine;
+    private const float Day2CommentsChoiceDelaySeconds = 5f;
+    private bool _suppressNextDay2CommentsViewedEvent;
+    public bool IsDay2CommentsChoice5Pending => _day2Choice5Coroutine != null;
 
     [SerializeField]
     private Dictionary<Name, List<Message>> _connectMessages = new();
@@ -235,6 +238,11 @@ public class MessagesManager : MonoBehaviour
 
     private void OnDay2PostCommentsViewed()
     {
+        if (_suppressNextDay2CommentsViewedEvent || _day2Choice5Coroutine != null)
+        {
+            return;
+        }
+
         if (SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame)
         {
             return;
@@ -248,6 +256,32 @@ public class MessagesManager : MonoBehaviour
         TriggerDay2CommentsChoice5Directly();
     }
 
+    public void ScheduleDay2CommentsChoice5AfterDelay(float delaySeconds = Day2CommentsChoiceDelaySeconds)
+    {
+        if (SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame)
+        {
+            return;
+        }
+
+        if (DayManager.Instance != null && DayManager.Instance.TryGetRecordedChoice(5, out _))
+        {
+            return;
+        }
+
+        if (DecisionDataManager.Instance != null &&
+            DecisionDataManager.Instance.GetIntVariable(ConnectAppManager.Day2CommentsViewedVar, 0) > 0)
+        {
+            return;
+        }
+
+        if (_day2Choice5Coroutine != null)
+        {
+            return;
+        }
+
+        _day2Choice5Coroutine = StartCoroutine(TriggerDay2CommentsChoice5AfterDelayRoutine(Mathf.Max(0f, delaySeconds)));
+    }
+
     private void TriggerDay2CommentsChoice5Directly()
     {
         if (_day2Choice5Coroutine != null)
@@ -257,17 +291,88 @@ public class MessagesManager : MonoBehaviour
         _day2Choice5Coroutine = StartCoroutine(TriggerDay2CommentsChoice5NextFrame());
     }
 
+    private System.Collections.IEnumerator TriggerDay2CommentsChoice5AfterDelayRoutine(float delaySeconds)
+    {
+        float elapsed = 0f;
+        while (elapsed < delaySeconds)
+        {
+            if ((SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame) ||
+                (DayManager.Instance != null && DayManager.Instance.TryGetRecordedChoice(5, out _)))
+            {
+                _day2Choice5Coroutine = null;
+                yield break;
+            }
+
+            bool pausedOrTransitioning =
+                Time.timeScale <= 0f ||
+                (TransitionManager.Instance != null && TransitionManager.Instance.IsTransitioning) ||
+                (UIManager.Instance != null && (UIManager.Instance.GetCurrentState() == UIState.MENU || UIManager.Instance.IsScenarioSystemOpen));
+
+            if (!pausedOrTransitioning)
+            {
+                elapsed += Time.unscaledDeltaTime;
+            }
+
+            yield return null;
+        }
+
+        while ((TransitionManager.Instance != null && TransitionManager.Instance.IsTransitioning) ||
+               (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive) ||
+               (UIManager.Instance != null && (UIManager.Instance.GetCurrentState() == UIState.MENU || UIManager.Instance.IsScenarioSystemOpen)))
+        {
+            if ((SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame) ||
+                (DayManager.Instance != null && DayManager.Instance.TryGetRecordedChoice(5, out _)))
+            {
+                _day2Choice5Coroutine = null;
+                yield break;
+            }
+
+            yield return null;
+        }
+
+        if ((SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame) ||
+            (DayManager.Instance != null && DayManager.Instance.TryGetRecordedChoice(5, out _)))
+        {
+            _day2Choice5Coroutine = null;
+            yield break;
+        }
+
+        _day2Choice5Coroutine = null;
+
+        DecisionDataManager.Instance?.SetOrAddIntVariable(
+            ConnectAppManager.Day2CommentsViewedVar,
+            1,
+            "Viewed Day 2 Connect comments on Emma and Sophie post");
+
+        _suppressNextDay2CommentsViewedEvent = true;
+        try
+        {
+            EventBus.Instance?.Publish(GameEvents.D2PostCommentsViewed);
+        }
+        finally
+        {
+            _suppressNextDay2CommentsViewedEvent = false;
+        }
+
+        OpenDay2CommentsChoice5Now();
+    }
+
     private System.Collections.IEnumerator TriggerDay2CommentsChoice5NextFrame()
     {
         // Defer one frame so exiting Phone to Default finishes before locking movement/unlocking cursor for Choice 5.
         yield return null;
         _day2Choice5Coroutine = null;
 
+        OpenDay2CommentsChoice5Now();
+    }
+
+    private void OpenDay2CommentsChoice5Now()
+    {
         Contact jamie = GetContactByName("Jamie");
         NarrativeNode node24 = GetNarrativeNode(24);
         if (jamie == null || node24 == null)
         {
-            yield break;
+            return;
         }
 
         Action openPanel = () =>
@@ -1828,7 +1933,11 @@ public class MessagesManager : MonoBehaviour
 
     private void SortContacts()
     {
-        _contacts = _contacts.OrderByDescending(val => val.LastMessageDate()).ToList();
+        if (_contacts == null) return;
+        _contacts = _contacts
+            .Where(val => val != null)
+            .OrderByDescending(val => val.LastMessageDate())
+            .ToList();
     }
 
     public PhoneStateMachine GetPhoneStateMachine()
@@ -1929,6 +2038,7 @@ public class MessagesManager : MonoBehaviour
             StopCoroutine(_day2Choice5Coroutine);
             _day2Choice5Coroutine = null;
         }
+        _suppressNextDay2CommentsViewedEvent = false;
     }
 
     public void ResetToInitialState()

@@ -267,6 +267,8 @@ public class UIManager : MonoBehaviour
 
     public void ShowScenarioSystem()
     {
+        if (ConnectAppManager.IsNavigationTutorialActive) return;
+
         EnsureScenarioSystemAvailable(true);
         if (_scenarioSystemInstance == null) return;
 
@@ -496,6 +498,15 @@ public class UIManager : MonoBehaviour
             return;
         }
 
+        if (string.Equals(currentScene, GameScenes.School, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(destination, GameScenes.Home, StringComparison.OrdinalIgnoreCase) &&
+            (DayManager.Instance == null || DayManager.Instance.GetCurrentDay() == 1) &&
+            IsConnectDownloadAvailable && !IsConnectInstalled)
+        {
+            ShowTemporaryMessage("I should download Connect first.", UnavailableInteractionColor, 2.5f);
+            return;
+        }
+
         HideMap();
 
         string travelEvent = destination == GameScenes.School
@@ -707,6 +718,14 @@ public class UIManager : MonoBehaviour
                 _mainMenuUI.SetActive(targetState == UIState.MAIN_MENU);
             }
             SyncHudVisibility();
+            return;
+        }
+
+        if (_currentState == UIState.PHONE &&
+            targetState != UIState.PHONE &&
+            targetState != UIState.MAIN_MENU &&
+            ConnectAppManager.IsNavigationTutorialActive)
+        {
             return;
         }
 
