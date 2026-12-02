@@ -15,6 +15,8 @@ public class ObjectivesManager : MonoBehaviour
     public const int ClearObjectiveSentinel = -2;
     private const string Day1TutorialItemsCompleteEvent = "D1_TutorialItemsPicked";
     private const string Day1ConnectDownloadedEvent = "D1_ConnectDownloaded";
+    private const string Day2PostCommentedEvent = "D2_PostCommented";
+    private const int Day2CheckCommentsObjectiveId = 44;
     private const string Day3LunchEndEvent = "D3_Lunch_End";
     private const string GoToSchoolEvent = "Day1_GoToSchool";
 
@@ -432,6 +434,33 @@ public class ObjectivesManager : MonoBehaviour
         }
     }
 
+    private void OnDay2PostCommented()
+    {
+        if (SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame)
+        {
+            return;
+        }
+
+        int currentDay = DayManager.Instance != null ? DayManager.Instance.GetCurrentDay() : 1;
+        if (currentDay != 2)
+        {
+            return;
+        }
+
+        if (DecisionDataManager.Instance != null &&
+            DecisionDataManager.Instance.GetIntVariable(ConnectAppManager.Day2CommentsViewedVar, 0) > 0)
+        {
+            return;
+        }
+
+        if (DayManager.Instance != null && DayManager.Instance.TryGetRecordedChoice(5, out _))
+        {
+            return;
+        }
+
+        ForceSetObjective(Day2CheckCommentsObjectiveId);
+    }
+
     private void OnDay3LunchEnd()
     {
         if (SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame)
@@ -468,6 +497,8 @@ public class ObjectivesManager : MonoBehaviour
 
             EventBus.Instance.Unsubscribe(Day1ConnectDownloadedEvent, OnDay1ConnectDownloaded);
             EventBus.Instance.Subscribe(Day1ConnectDownloadedEvent, OnDay1ConnectDownloaded);
+            EventBus.Instance.Unsubscribe(Day2PostCommentedEvent, OnDay2PostCommented);
+            EventBus.Instance.Subscribe(Day2PostCommentedEvent, OnDay2PostCommented);
             EventBus.Instance.Unsubscribe(Day3LunchEndEvent, OnDay3LunchEnd);
             EventBus.Instance.Subscribe(Day3LunchEndEvent, OnDay3LunchEnd);
 
@@ -503,6 +534,7 @@ public class ObjectivesManager : MonoBehaviour
             EventBus.Instance.Unsubscribe(GameEvents.ForceSetObjective, (Action<int>)ForceSetObjectiveEvent);
             EventBus.Instance.Unsubscribe(GoToSchoolEvent, OnGoToSchoolEvent);
             EventBus.Instance.Unsubscribe(Day1ConnectDownloadedEvent, OnDay1ConnectDownloaded);
+            EventBus.Instance.Unsubscribe(Day2PostCommentedEvent, OnDay2PostCommented);
             EventBus.Instance.Unsubscribe(Day3LunchEndEvent, OnDay3LunchEnd);
             EventBus.Instance.Unsubscribe("Start_Day2", OnStartDay2);
             EventBus.Instance.Unsubscribe("Start_Day3", OnStartDay3);

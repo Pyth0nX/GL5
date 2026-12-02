@@ -11,7 +11,7 @@
     { "id": 12, "nextObjectiveId": -2, "description": "Go home.", "targetCount": 1, "eventToListen": "Day1_ComebackHome", "eventOnComplete": "" },
 
     { "id": 16, "nextObjectiveId": -2, "description": "Talk to Noah before school.", "targetCount": 1, "eventToListen": "D3_Morning_End", "eventOnComplete": "" },
-    { "id": 18, "nextObjectiveId": 19, "description": "Get through the school confrontation.", "targetCount": 1, "eventToListen": "SchoolEncounterComplete", "eventOnComplete": "" },
+    { "id": 18, "nextObjectiveId": 19, "description": "Get through the school confrontation. Talk to Emma and Sophie.", "targetCount": 1, "eventToListen": "SchoolEncounterComplete", "eventOnComplete": "" },
     { "id": 19, "nextObjectiveId": -2, "description": "Sit at your desk and attend class.", "targetCount": 1, "eventToListen": "SchoolClassFinished", "eventOnComplete": "" },
     { "id": 20, "nextObjectiveId": -2, "description": "Go home.", "targetCount": 1, "eventToListen": "Day1_ComebackHome", "eventOnComplete": "" },
 
@@ -28,6 +28,7 @@
     { "id": 37, "nextObjectiveId": -2, "description": "Find out more.", "targetCount": 1, "eventToListen": "D1_StudentConnectConversationComplete", "eventOnComplete": "" },
     { "id": 38, "nextObjectiveId": -2, "description": "Go home.", "targetCount": 1, "eventToListen": "Day1_ComebackHome", "eventOnComplete": "" },
     { "id": 40, "nextObjectiveId": 38, "description": "Create your Connect profile.", "targetCount": 1, "eventToListen": "D1_Profile_End", "eventOnComplete": "" },
-    { "id": 42, "nextObjectiveId": 27, "description": "Read the unknown account's message.", "targetCount": 1, "eventToListen": "D4_ClassMessage_End", "eventOnComplete": "" }
+    { "id": 42, "nextObjectiveId": 27, "description": "Read the unknown account's message.", "targetCount": 1, "eventToListen": "D4_ClassMessage_End", "eventOnComplete": "" },
+    { "id": 44, "nextObjectiveId": -2, "description": "Check Emma and Sophie's comments.", "targetCount": 1, "eventToListen": "D2_PostCommentsViewed", "eventOnComplete": "" }
   ]
 }

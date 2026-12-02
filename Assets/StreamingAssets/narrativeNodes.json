@@ -30,7 +30,7 @@
                     "messagesToSend": [],
                     "eventToPublish": "Choice1_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 },
                 {
@@ -48,7 +48,7 @@
                     "messagesToSend": [],
                     "eventToPublish": "Choice1_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 }
             ]
@@ -207,7 +207,7 @@
                     ],
                     "eventToPublish": "Choice2_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": false
                 },
                 {
@@ -251,7 +251,7 @@
                     ],
                     "eventToPublish": "Choice2_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": false
                 }
             ]
@@ -471,7 +471,7 @@
                     ],
                     "eventToPublish": "Choice2_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 },
                 {
@@ -515,7 +515,7 @@
                     ],
                     "eventToPublish": "Choice2_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 }
             ],
@@ -637,7 +637,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "indie",
                         "acoustic",
@@ -1148,7 +1148,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "rainfall",
                         "sophomore",
@@ -1442,7 +1442,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "showInScenarioTree": false,
                     "matchKeywords": []
                 },
@@ -1465,7 +1465,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "showInScenarioTree": false,
                     "matchKeywords": []
                 }
@@ -1588,7 +1588,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "books",
                         "reading",
@@ -2099,7 +2099,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "rainfall",
                         "school",
@@ -2472,11 +2472,11 @@
                     "messagesToSend": [],
                     "eventToPublish": "Choice3_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 },
                 {
-                    "text": "Ignore them and quietly get your books.",
+                    "text": "Ignore them and get your books.",
                     "nextNode": 18,
                     "messagesToSend": [],
                     "eventToPublish": "Choice3_Neutral",
@@ -2485,12 +2485,12 @@
                     "showInScenarioTree": true
                 },
                 {
-                    "text": "At least I don't spend all day obsessing over other people.",
+                    "text": "At least I don't obsess over others.",
                     "nextNode": 19,
                     "messagesToSend": [],
                     "eventToPublish": "Choice3_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 }
             ],
@@ -2641,7 +2641,7 @@
                     "messagesToSend": [],
                     "eventToPublish": "Choice4_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 },
                 {
@@ -2659,7 +2659,7 @@
                     "messagesToSend": [],
                     "eventToPublish": "Choice4_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 }
             ],
@@ -2791,7 +2791,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "delete",
                         "remove",
@@ -3303,7 +3303,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "viral",
                         "famous",
@@ -3609,7 +3609,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "delete",
                         "remove",
@@ -4121,7 +4121,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "cool",
                         "awesome",
@@ -4421,12 +4421,12 @@
             ],
             "_options": [
                 {
-                    "text": "Save evidence, report it and seek help.",
+                    "text": "Save proof, report it and get help.",
                     "nextNode": 25,
                     "messagesToSend": [],
                     "eventToPublish": "Choice5_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 },
                 {
@@ -4444,7 +4444,7 @@
                     "messagesToSend": [],
                     "eventToPublish": "Choice5_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 }
             ],
@@ -4680,7 +4680,92 @@
                 {
                     "_content": "Luna arrives at school. Emma and Sophie are talking about the picture that was shared online.",
                     "_sender": 1,
-                    "_speakerName": "Narration"
+                    "_speakerName": "Narration",
+                    "_conditions": [
+                        {
+                            "targetType": 2,
+                            "decisionStat": {
+                                "name": "Scenario_Choice_5",
+                                "description": ""
+                            },
+                            "comparisonOperator": 1,
+                            "value": 2,
+                            "maxValue": 0,
+                            "targetTier": 0
+                        }
+                    ]
+                },
+                {
+                    "_content": "Luna arrives at school. Emma and Sophie burst out laughing as soon as they spot her, still buzzing over last night's argument in the comments.",
+                    "_sender": 1,
+                    "_speakerName": "Narration",
+                    "_conditions": [
+                        {
+                            "targetType": 2,
+                            "decisionStat": {
+                                "name": "Scenario_Choice_5",
+                                "description": ""
+                            },
+                            "comparisonOperator": 0,
+                            "value": 2,
+                            "maxValue": 0,
+                            "targetTier": 0
+                        }
+                    ]
+                },
+                {
+                    "_content": "Whoa, look who's here! Suddenly so quiet in person after acting all tough in the comments last night.",
+                    "_sender": 1,
+                    "_speakerName": "Emma",
+                    "_conditions": [
+                        {
+                            "targetType": 2,
+                            "decisionStat": {
+                                "name": "Scenario_Choice_5",
+                                "description": ""
+                            },
+                            "comparisonOperator": 0,
+                            "value": 2,
+                            "maxValue": 0,
+                            "targetTier": 0
+                        }
+                    ]
+                },
+                {
+                    "_content": "Seriously, 'get a life'? Half the school was screenshotting your little meltdown before you even finished typing.",
+                    "_sender": 1,
+                    "_speakerName": "Sophie",
+                    "_conditions": [
+                        {
+                            "targetType": 2,
+                            "decisionStat": {
+                                "name": "Scenario_Choice_5",
+                                "description": ""
+                            },
+                            "comparisonOperator": 0,
+                            "value": 2,
+                            "maxValue": 0,
+                            "targetTier": 0
+                        }
+                    ]
+                },
+                {
+                    "_content": "You two started it by mocking my post in front of everyone.",
+                    "_sender": 0,
+                    "_speakerName": "Luna",
+                    "_conditions": [
+                        {
+                            "targetType": 2,
+                            "decisionStat": {
+                                "name": "Scenario_Choice_5",
+                                "description": ""
+                            },
+                            "comparisonOperator": 0,
+                            "value": 2,
+                            "maxValue": 0,
+                            "targetTier": 0
+                        }
+                    ]
                 },
                 {
                     "_content": "Did you see how many people commented?",
@@ -4771,7 +4856,7 @@
                     "messagesToSend": [],
                     "eventToPublish": "Choice6_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "matchKeywords": [
                         "private",
                         "privacy",
@@ -5253,7 +5338,7 @@
                     "messagesToSend": [],
                     "eventToPublish": "Choice6_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "matchKeywords": [
                         "15",
                         "fifteen",
@@ -5608,7 +5693,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "reading",
                         "books",
@@ -6116,7 +6201,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "cedar",
                         "park",
@@ -7184,7 +7269,7 @@
                     "messagesToSend": [],
                     "eventToPublish": "Choice7_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "matchKeywords": [
                         "no",
                         "nope",
@@ -7666,7 +7751,7 @@
                     "messagesToSend": [],
                     "eventToPublish": "Choice7_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "matchKeywords": [
                         "cute",
                         "flirty",
@@ -7960,7 +8045,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "delete",
                         "remove",
@@ -8468,7 +8553,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "aww",
                         "really",
@@ -8762,7 +8847,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "stop",
                         "creepy",
@@ -9270,7 +9355,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "aww",
                         "sweet",
@@ -9575,7 +9660,7 @@
                     "messagesToSend": [],
                     "eventToPublish": "Choice8_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "matchKeywords": [
                         "evidence",
                         "screenshot",
@@ -10057,7 +10142,7 @@
                     "messagesToSend": [],
                     "eventToPublish": "Choice8_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "matchKeywords": [
                         "ignore",
                         "ignoring",
@@ -10662,7 +10747,7 @@
             ],
             "_options": [
                 {
-                    "text": "Block, report and tell someone about the messages.",
+                    "text": "Block, report and tell someone.",
                     "nextNode": 49,
                     "messagesToSend": [
                         {
@@ -10680,11 +10765,11 @@
                     ],
                     "eventToPublish": "Choice9_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 },
                 {
-                    "text": "Ask how the account knows before deciding what to do.",
+                    "text": "Ask how they know before deciding.",
                     "nextNode": 50,
                     "messagesToSend": [
                         {
@@ -10706,7 +10791,7 @@
                     "showInScenarioTree": true
                 },
                 {
-                    "text": "Share where she walks and when she gets home.",
+                    "text": "Share where and when she walks home.",
                     "nextNode": 51,
                     "messagesToSend": [
                         {
@@ -10724,7 +10809,7 @@
                     ],
                     "eventToPublish": "Choice9_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 }
             ],
@@ -10962,16 +11047,16 @@
             ],
             "_options": [
                 {
-                    "text": "Go private, remove identifying information and review location permissions.",
+                    "text": "Go private, hide info and location.",
                     "nextNode": 53,
                     "messagesToSend": [],
                     "eventToPublish": "Choice10_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 },
                 {
-                    "text": "Delete a few posts that reveal personal information.",
+                    "text": "Delete posts with personal info.",
                     "nextNode": 54,
                     "messagesToSend": [],
                     "eventToPublish": "Choice10_Neutral",
@@ -10985,7 +11070,7 @@
                     "messagesToSend": [],
                     "eventToPublish": "Choice10_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 }
             ],
@@ -11424,16 +11509,16 @@
             ],
             "_options": [
                 {
-                    "text": "Save evidence, report the misinformation and speak to someone she trusts.",
+                    "text": "Save proof, report and tell someone.",
                     "nextNode": 60,
                     "messagesToSend": [],
                     "eventToPublish": "Choice11_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 },
                 {
-                    "text": "Ignore the post and stop checking the comments.",
+                    "text": "Ignore the post and comments.",
                     "nextNode": 61,
                     "messagesToSend": [],
                     "eventToPublish": "Choice11_Neutral",
@@ -11442,7 +11527,7 @@
                     "showInScenarioTree": true
                 },
                 {
-                    "text": "Publicly confront everyone sharing the post.",
+                    "text": "Confront everyone sharing the post.",
                     "nextNode": 62,
                     "messagesToSend": [
                         {
@@ -11460,7 +11545,7 @@
                     ],
                     "eventToPublish": "Choice11_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 }
             ],
@@ -11615,7 +11700,7 @@
             ],
             "_options": [
                 {
-                    "text": "Refuse to share more information and seek help from a trusted adult.",
+                    "text": "Refuse and ask a trusted adult.",
                     "nextNode": 64,
                     "messagesToSend": [
                         {
@@ -11633,11 +11718,11 @@
                     ],
                     "eventToPublish": "Choice12_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 },
                 {
-                    "text": "Ask exactly who will receive the information and why.",
+                    "text": "Ask who will get the info and why.",
                     "nextNode": 65,
                     "messagesToSend": [
                         {
@@ -11659,7 +11744,7 @@
                     "showInScenarioTree": true
                 },
                 {
-                    "text": "Send the screenshots and account details without checking.",
+                    "text": "Send screenshots and account info.",
                     "nextNode": 66,
                     "messagesToSend": [
                         {
@@ -11677,7 +11762,7 @@
                     ],
                     "eventToPublish": "Choice12_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 }
             ],
@@ -11878,16 +11963,16 @@
             ],
             "_options": [
                 {
-                    "text": "Reach out, preserve evidence, report harmful accounts and secure her privacy.",
+                    "text": "Seek help, report & secure privacy.",
                     "nextNode": 68,
                     "messagesToSend": [],
                     "eventToPublish": "Choice13_Safe",
                     "reputationOperation": 1,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 },
                 {
-                    "text": "Take a break and avoid strangers, but keep everything to herself.",
+                    "text": "Step back, but keep it to herself.",
                     "nextNode": 69,
                     "messagesToSend": [],
                     "eventToPublish": "Choice13_Neutral",
@@ -11896,12 +11981,12 @@
                     "showInScenarioTree": true
                 },
                 {
-                    "text": "Continue using Connect normally and hope it goes away.",
+                    "text": "Keep using Connect and ignore it.",
                     "nextNode": 70,
                     "messagesToSend": [],
                     "eventToPublish": "Choice13_Risky",
                     "reputationOperation": 2,
-                    "reputationAmount": 6,
+                    "reputationAmount": 12,
                     "showInScenarioTree": true
                 }
             ],
@@ -12273,7 +12358,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "privacy",
                         "private",
@@ -12797,7 +12882,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "rainfall",
                         "school",
@@ -14687,7 +14772,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "seriously",
                         "stop",
@@ -15195,7 +15280,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "right",
                         "true",
@@ -17330,6 +17415,18 @@
             "_options": [],
             "_dialogues": [
                 {
+                    "_content": "Whatever you say. Doesn't change what I already know.",
+                    "_sender": 1,
+                    "_speakerName": "Unknown",
+                    "_timestamp": {
+                        "day": 4,
+                        "month": 10,
+                        "year": 2026,
+                        "hour": 7,
+                        "minute": 15
+                    }
+                },
+                {
                     "_content": "The account has very little information and no profile picture, so Luna refuses to confirm anything and saves screenshots right away.",
                     "_sender": 1,
                     "_speakerName": "Narration",
@@ -17452,7 +17549,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 4,
+                    "reputationAmount": 8,
                     "showInScenarioTree": false,
                     "matchKeywords": []
                 },
@@ -17475,7 +17572,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 4,
+                    "reputationAmount": 8,
                     "showInScenarioTree": false,
                     "matchKeywords": []
                 }
@@ -17922,7 +18019,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "nice try blocking",
                         "blocking you",
@@ -18694,7 +18791,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "do anything",
                         "literally do anything",
@@ -23313,7 +23410,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "stop messaging me",
                         "stop texting me",
@@ -23708,7 +23805,129 @@
                         "parents already know about my house",
                         "parents already know about walking home",
                         "parents already know mind your business",
-                        "parents already know leave me alone"
+                        "parents already know leave me alone",
+                        "no",
+                        "n",
+                        "not true",
+                        "not correct",
+                        "not right",
+                        "false",
+                        "wrong",
+                        "fake",
+                        "lie",
+                        "lies",
+                        "lying",
+                        "never",
+                        "neither",
+                        "none",
+                        "nothing",
+                        "definitely not",
+                        "absolutely not",
+                        "of course not",
+                        "certainly not",
+                        "obviously not",
+                        "hell no",
+                        "heck no",
+                        "not at all",
+                        "not really",
+                        "not anymore",
+                        "not always",
+                        "not alone",
+                        "no chance",
+                        "no way",
+                        "no thanks",
+                        "no thank you",
+                        "no i do not",
+                        "i do not",
+                        "i do not live",
+                        "do not live",
+                        "not live",
+                        "i do not walk",
+                        "do not walk",
+                        "not walk",
+                        "never walk",
+                        "never alone",
+                        "that is not true",
+                        "it is not true",
+                        "that is false",
+                        "it is false",
+                        "that is wrong",
+                        "you are wrong",
+                        "wrong person",
+                        "not me",
+                        "not even close",
+                        "nowhere near",
+                        "nowhere near there",
+                        "different neighborhood",
+                        "different street",
+                        "take the bus",
+                        "ride the bus",
+                        "bus",
+                        "carpool",
+                        "drive me",
+                        "drives me",
+                        "pick me up",
+                        "picks me up",
+                        "walk with friends",
+                        "with friends",
+                        "with my mom",
+                        "with my dad",
+                        "with my parents",
+                        "never by myself",
+                        "not by myself",
+                        "stop",
+                        "go away",
+                        "buzz off",
+                        "leave me",
+                        "leave",
+                        "block",
+                        "blocking",
+                        "blocked",
+                        "report",
+                        "reporting",
+                        "reported",
+                        "creepy",
+                        "creep",
+                        "weirdo",
+                        "stranger",
+                        "uncomfortable",
+                        "scary",
+                        "sketchy",
+                        "suspicious",
+                        "private",
+                        "privacy",
+                        "personal",
+                        "refuse",
+                        "decline",
+                        "forget it",
+                        "not telling",
+                        "not saying",
+                        "not answering",
+                        "not sharing",
+                        "not confirming",
+                        "will not tell",
+                        "will not say",
+                        "cannot tell",
+                        "rather not",
+                        "prefer not",
+                        "mind your business",
+                        "keep it private",
+                        "shut up",
+                        "fuck off",
+                        "piss off",
+                        "stfu",
+                        "parents",
+                        "mom",
+                        "dad",
+                        "police",
+                        "cops",
+                        "911",
+                        "teacher",
+                        "principal",
+                        "counselor",
+                        "security",
+                        "screenshot",
+                        "screenshots"
                     ],
                     "showInScenarioTree": false
                 },
@@ -24111,7 +24330,55 @@
                         "creepy thing to guess",
                         "weird rumor honestly",
                         "sounds totally made up",
-                        "nice try fishing"
+                        "nice try fishing",
+                        "who",
+                        "how",
+                        "why",
+                        "what",
+                        "huh",
+                        "confused",
+                        "maybe",
+                        "depends",
+                        "i do not know",
+                        "do not know",
+                        "not sure",
+                        "unsure",
+                        "no idea",
+                        "no clue",
+                        "who is asking",
+                        "who wants to know",
+                        "how do you know",
+                        "how did you know",
+                        "how would you",
+                        "where did you hear",
+                        "why ask",
+                        "why do you care",
+                        "why care",
+                        "what do you want",
+                        "what is this",
+                        "rumor",
+                        "rumour",
+                        "gossip",
+                        "heard",
+                        "guess",
+                        "guessing",
+                        "random",
+                        "weird",
+                        "strange",
+                        "wait",
+                        "hold on",
+                        "excuse me",
+                        "pardon",
+                        "sorry what",
+                        "what now",
+                        "explain",
+                        "tell me first",
+                        "say who you are",
+                        "name first",
+                        "identify yourself",
+                        "do i know you",
+                        "wtf",
+                        "wdym"
                     ],
                     "showInScenarioTree": false
                 },
@@ -24134,7 +24401,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "maple avenue",
                         "maple street",
@@ -24519,7 +24786,78 @@
                         "true i live near maple",
                         "how did you guess maple",
                         "wait did you see me on maple",
-                        "where on maple did you see me"
+                        "where on maple did you see me",
+                        "yes",
+                        "y",
+                        "true",
+                        "correct",
+                        "right",
+                        "indeed",
+                        "exactly",
+                        "bingo",
+                        "spot on",
+                        "sure",
+                        "uh huh",
+                        "mhm",
+                        "pretty much",
+                        "basically",
+                        "unfortunately",
+                        "sadly",
+                        "it is",
+                        "it is true",
+                        "that is true",
+                        "that is right",
+                        "you are right",
+                        "yes i do",
+                        "yes it is",
+                        "yes i live",
+                        "yes i walk",
+                        "yes sometimes",
+                        "yes usually",
+                        "yes mostly",
+                        "yes always",
+                        "yes alone",
+                        "yes why",
+                        "yes how",
+                        "yes who",
+                        "i do live",
+                        "i do walk",
+                        "actually i do",
+                        "usually",
+                        "sometimes",
+                        "mostly",
+                        "often",
+                        "always",
+                        "every day",
+                        "everyday",
+                        "almost every day",
+                        "every afternoon",
+                        "most days",
+                        "some days",
+                        "kind of",
+                        "sort of",
+                        "i guess so",
+                        "i suppose",
+                        "guilty",
+                        "alone",
+                        "maple",
+                        "avenue",
+                        "street",
+                        "nearby",
+                        "close by",
+                        "i live near",
+                        "i live there",
+                        "i live nearby",
+                        "i live close",
+                        "i walk home",
+                        "i walk alone",
+                        "walk alone",
+                        "walking alone",
+                        "after school",
+                        "around four",
+                        "around three",
+                        "past the park",
+                        "empty house"
                     ],
                     "showInScenarioTree": false
                 }
@@ -24571,7 +24909,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "fine",
                         "good",
@@ -25079,7 +25417,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "awful",
                         "terrible",
@@ -25660,7 +25998,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 1,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "telling someone",
                         "tell someone",
@@ -26460,7 +26798,7 @@
                     ],
                     "eventToPublish": "",
                     "reputationOperation": 2,
-                    "reputationAmount": 2,
+                    "reputationAmount": 4,
                     "matchKeywords": [
                         "handle it myself",
                         "handling it myself",
@@ -29354,11 +29692,34 @@
             "_dialogues": [],
             "_options": [
                 {
-                    "text": "Tell Mom about the stranger texting you",
+                    "text": "Tell Mom everything & show screenshots",
                     "nextNode": 384,
                     "messagesToSend": [
                         {
-                            "_content": "Hey Mom, something creepy happened on Connect. A random account messaged me knowing my school and route, so I took screenshots and blocked them.",
+                            "_content": "Hey Mom, an unknown account on Connect knew my school and route home. I took screenshots, blocked and reported them—can we look at them together and change how I walk home?",
+                            "_sender": 0,
+                            "_speakerName": "Luna",
+                            "_timestamp": {
+                                "day": 4,
+                                "month": 10,
+                                "year": 2026,
+                                "hour": 16,
+                                "minute": 12
+                            }
+                        }
+                    ],
+                    "eventToPublish": "ParentTold_UnknownBlocked",
+                    "reputationOperation": 1,
+                    "reputationAmount": 10,
+                    "showInScenarioTree": false,
+                    "matchKeywords": []
+                },
+                {
+                    "text": "Warn Mom about the stranger briefly",
+                    "nextNode": 425,
+                    "messagesToSend": [
+                        {
+                            "_content": "Hey Mom, an unknown account texted me on Connect acting like they knew my walk home. I already blocked them, just wanted to give you a heads-up.",
                             "_sender": 0,
                             "_speakerName": "Luna",
                             "_timestamp": {
@@ -29373,29 +29734,6 @@
                     "eventToPublish": "ParentTold_UnknownBlocked",
                     "reputationOperation": 1,
                     "reputationAmount": 5,
-                    "showInScenarioTree": false,
-                    "matchKeywords": []
-                },
-                {
-                    "text": "Just check in without mentioning it",
-                    "nextNode": 387,
-                    "messagesToSend": [
-                        {
-                            "_content": "Hey Mom, just checking in! Everything's okay.",
-                            "_sender": 0,
-                            "_speakerName": "Luna",
-                            "_timestamp": {
-                                "day": 4,
-                                "month": 10,
-                                "year": 2026,
-                                "hour": 16,
-                                "minute": 12
-                            }
-                        }
-                    ],
-                    "eventToPublish": "",
-                    "reputationOperation": 0,
-                    "reputationAmount": 0,
                     "showInScenarioTree": false,
                     "matchKeywords": []
                 }
@@ -29413,7 +29751,7 @@
             "_eventOnEnd": "",
             "_dialogues": [
                 {
-                    "_content": "You did the exact right thing by blocking them and saving screenshots, honey.",
+                    "_content": "You did the exact right thing by blocking them, saving screenshots, and telling me right away, honey.",
                     "_sender": 1,
                     "_speakerName": "Mom",
                     "_timestamp": {
@@ -29425,7 +29763,7 @@
                     }
                 },
                 {
-                    "_content": "Thank you for telling me right away. Let's look at those messages together later and keep you safe, okay?",
+                    "_content": "Let's go through those messages together tonight and adjust your routine so I can pick you up until we know you're safe.",
                     "_sender": 1,
                     "_speakerName": "Mom",
                     "_timestamp": {
@@ -29471,7 +29809,7 @@
                     ],
                     "eventToPublish": "ParentTold_RileyReport",
                     "reputationOperation": 1,
-                    "reputationAmount": 5,
+                    "reputationAmount": 10,
                     "showInScenarioTree": false,
                     "matchKeywords": []
                 },
@@ -30295,6 +30633,44 @@
                     }
                 }
             ],
+            "_showInScenarioTree": false
+        },
+        {
+            "_id": 425,
+            "_nextNode": -1,
+            "_dialogueType": 1,
+            "_conversationStartNode": -1,
+            "_hasOptions": false,
+            "_isEndNode": true,
+            "_loop": false,
+            "_eventOnEnd": "",
+            "_dialogues": [
+                {
+                    "_content": "I'm really glad you blocked them and told me, sweetheart—that sounds really unsettling.",
+                    "_sender": 1,
+                    "_speakerName": "Mom",
+                    "_timestamp": {
+                        "day": 4,
+                        "month": 10,
+                        "year": 2026,
+                        "hour": 16,
+                        "minute": 13
+                    }
+                },
+                {
+                    "_content": "If you saved any screenshots or they try contacting you again, show me right away so we can handle it together, okay?",
+                    "_sender": 1,
+                    "_speakerName": "Mom",
+                    "_timestamp": {
+                        "day": 4,
+                        "month": 10,
+                        "year": 2026,
+                        "hour": 16,
+                        "minute": 13
+                    }
+                }
+            ],
+            "_options": [],
             "_showInScenarioTree": false
         }
     ]

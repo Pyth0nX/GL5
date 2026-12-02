@@ -57,8 +57,8 @@ public class DataLoader
     {
         if (nodes == null) return;
 
-        const int defaultChoiceReputationDelta = 6;
-        const int defaultFreeTextReputationDelta = 2;
+        const int defaultChoiceReputationDelta = 12;
+        const int defaultFreeTextReputationDelta = 4;
 
         for (int i = 0; i < nodes.Count; i++)
         {

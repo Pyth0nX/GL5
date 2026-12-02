@@ -164,6 +164,7 @@ public partial class ConnectAppManager
         s_focusedCommentsPostId = string.Empty;
         s_day2CommentsOpenedPendingTrigger = false;
         s_activeTab = ConnectTab.Messages;
+        Instance?.HideNavigationTutorialVisuals();
         Instance?.RefreshActiveViewsIfVisible();
     }
 
@@ -179,6 +180,7 @@ public partial class ConnectAppManager
     public void ResetUIState()
     {
         ResetPersistedState();
+        HideNavigationTutorialVisuals();
         _usedRealName = false;
         _selectedAvatarIndex = 0;
         _hasSelectedProfilePhoto = false;

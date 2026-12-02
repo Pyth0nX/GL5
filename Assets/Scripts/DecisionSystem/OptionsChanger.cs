@@ -13,6 +13,37 @@ public class OptionsChanger : MonoBehaviour
         public bool isUnlocked;
     }
 
+    private struct ButtonDefaultLayout
+    {
+        public Transform originalParent;
+        public int originalSiblingIndex;
+        public Vector2 sizeDelta;
+        public bool hasLayoutElement;
+        public float minWidth;
+        public float minHeight;
+        public float preferredWidth;
+        public float preferredHeight;
+        public bool hasText;
+        public float fontSize;
+        public bool enableAutoSizing;
+        public float fontSizeMin;
+        public float fontSizeMax;
+        public TextWrappingModes wrappingMode;
+        public TextOverflowModes overflowMode;
+        public Vector2 textOffsetMin;
+        public Vector2 textOffsetMax;
+    }
+
+    private const float PhoneCascadeMinGapFromPhone = 36f;
+    private const float PhoneCascadeRightMargin = 32f;
+    private const float PhoneCascadeMaxExtraLeftOffset = 44f;
+    private const float PhoneCascadeMinButtonWidth = 260f;
+    private const float PhoneCascadeMaxButtonWidth = 500f;
+    private const float PhoneCascadeButtonHeight = 108f;
+    private const float PhoneCascadeVerticalSpacing = 22f;
+    private const float DecisionTextFontSizeMin = 22f;
+    private const float DecisionTextFontSizeMax = 32f;
+
     [SerializeField]
     private GameObject _decisionsPanel;
 
@@ -35,6 +66,26 @@ public class OptionsChanger : MonoBehaviour
     private Button _option2Button;
 
     private string _decisionContactName;
+    private RectTransform _buttonsContainer;
+    private VerticalLayoutGroup _buttonsVerticalLayout;
+    private ContentSizeFitter _buttonsContentSizeFitter;
+    private bool _defaultLayoutCached;
+    private bool _isPhoneCascadeApplied;
+    private Vector2 _defaultButtonsAnchorMin;
+    private Vector2 _defaultButtonsAnchorMax;
+    private Vector2 _defaultButtonsPivot;
+    private Vector2 _defaultButtonsAnchoredPos;
+    private Vector2 _defaultButtonsSizeDelta;
+    private float _defaultButtonsSpacing;
+    private TextAnchor _defaultButtonsAlignment;
+    private bool _defaultButtonsCtrlW;
+    private bool _defaultButtonsCtrlH;
+    private bool _defaultButtonsExpW;
+    private bool _defaultButtonsExpH;
+    private RectOffset _defaultButtonsPadding;
+    private ContentSizeFitter.FitMode _defaultButtonsHFit;
+    private ContentSizeFitter.FitMode _defaultButtonsVFit;
+    private ButtonDefaultLayout[] _buttonDefaultLayouts;
 
     private void Awake()
     {
@@ -464,6 +515,357 @@ public class OptionsChanger : MonoBehaviour
             }
         }
 
+        ApplyDecisionLayout(visibleCount);
+
+        // Force layout rebuild so LayoutGroups update immediately without a 1-frame visual delay
+        if (_decisionsPanel != null && _decisionsPanel.activeInHierarchy)
+        {
+            Canvas.ForceUpdateCanvases();
+            if (_buttonsContainer != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_buttonsContainer);
+            }
+
+            var rect = _decisionsPanel.GetComponent<RectTransform>();
+            if (rect != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+            }
+        }
+    }
+
+    private void CacheDefaultLayoutIfNeeded()
+    {
+        if (_defaultLayoutCached || _decisionsPanel == null)
+        {
+            return;
+        }
+
+        GameObject buttonsObj = FindChildRecursive(_decisionsPanel.transform, "Buttons");
+        if (buttonsObj == null)
+        {
+            return;
+        }
+
+        _buttonsContainer = buttonsObj.GetComponent<RectTransform>();
+        _buttonsVerticalLayout = buttonsObj.GetComponent<VerticalLayoutGroup>();
+        _buttonsContentSizeFitter = buttonsObj.GetComponent<ContentSizeFitter>();
+
+        if (_buttonsContainer != null)
+        {
+            _defaultButtonsAnchorMin = _buttonsContainer.anchorMin;
+            _defaultButtonsAnchorMax = _buttonsContainer.anchorMax;
+            _defaultButtonsPivot = _buttonsContainer.pivot;
+            _defaultButtonsAnchoredPos = _buttonsContainer.anchoredPosition;
+            _defaultButtonsSizeDelta = _buttonsContainer.sizeDelta;
+        }
+
+        if (_buttonsVerticalLayout != null)
+        {
+            _defaultButtonsSpacing = _buttonsVerticalLayout.spacing;
+            _defaultButtonsAlignment = _buttonsVerticalLayout.childAlignment;
+            _defaultButtonsCtrlW = _buttonsVerticalLayout.childControlWidth;
+            _defaultButtonsCtrlH = _buttonsVerticalLayout.childControlHeight;
+            _defaultButtonsExpW = _buttonsVerticalLayout.childForceExpandWidth;
+            _defaultButtonsExpH = _buttonsVerticalLayout.childForceExpandHeight;
+            RectOffset p = _buttonsVerticalLayout.padding;
+            _defaultButtonsPadding = p != null ? new RectOffset(p.left, p.right, p.top, p.bottom) : new RectOffset();
+        }
+
+        if (_buttonsContentSizeFitter != null)
+        {
+            _defaultButtonsHFit = _buttonsContentSizeFitter.horizontalFit;
+            _defaultButtonsVFit = _buttonsContentSizeFitter.verticalFit;
+        }
+
+        int btnCount = _optionButtons != null ? _optionButtons.Length : 0;
+        _buttonDefaultLayouts = new ButtonDefaultLayout[btnCount];
+        for (int i = 0; i < btnCount; i++)
+        {
+            Button btn = _optionButtons[i];
+            if (btn == null) continue;
+
+            RectTransform btnRect = btn.GetComponent<RectTransform>();
+            LayoutElement le = btn.GetComponent<LayoutElement>();
+            TextMeshProUGUI tmp = btn.GetComponentInChildren<TextMeshProUGUI>(true);
+
+            ButtonDefaultLayout layout = new ButtonDefaultLayout
+            {
+                originalParent = btn.transform.parent,
+                originalSiblingIndex = btn.transform.GetSiblingIndex(),
+                sizeDelta = btnRect != null ? btnRect.sizeDelta : Vector2.zero,
+                hasLayoutElement = le != null,
+                minWidth = le != null ? le.minWidth : 0f,
+                minHeight = le != null ? le.minHeight : 0f,
+                preferredWidth = le != null ? le.preferredWidth : 0f,
+                preferredHeight = le != null ? le.preferredHeight : 0f,
+                hasText = tmp != null,
+                fontSize = tmp != null ? tmp.fontSize : DecisionTextFontSizeMax,
+                enableAutoSizing = tmp != null && tmp.enableAutoSizing,
+                fontSizeMin = tmp != null ? tmp.fontSizeMin : DecisionTextFontSizeMin,
+                fontSizeMax = tmp != null ? tmp.fontSizeMax : DecisionTextFontSizeMax,
+                wrappingMode = tmp != null ? tmp.textWrappingMode : TextWrappingModes.Normal,
+                overflowMode = tmp != null ? tmp.overflowMode : TextOverflowModes.Overflow,
+                textOffsetMin = tmp != null ? tmp.rectTransform.offsetMin : Vector2.zero,
+                textOffsetMax = tmp != null ? tmp.rectTransform.offsetMax : Vector2.zero
+            };
+
+            _buttonDefaultLayouts[i] = layout;
+        }
+
+        _defaultLayoutCached = true;
+    }
+
+    private static bool IsPhoneCascadeModeActive()
+    {
+        return UIManager.Instance != null && UIManager.Instance.IsPhoneOpen;
+    }
+
+    private void ApplyDecisionLayout(int visibleCount)
+    {
+        CacheDefaultLayoutIfNeeded();
+        if (_decisionsPanel == null || _buttonsContainer == null)
+        {
+            return;
+        }
+
+        bool usePhoneCascade = IsPhoneCascadeModeActive();
+        if (!usePhoneCascade)
+        {
+            RestoreDefaultLayout(visibleCount);
+            return;
+        }
+
+        if (_row1 != null) _row1.SetActive(false);
+        if (_row2 != null) _row2.SetActive(false);
+
+        if (_optionButtons != null)
+        {
+            for (int slot = 0; slot < _optionButtons.Length; slot++)
+            {
+                Button btn = _optionButtons[slot];
+                if (btn != null && btn.transform.parent != _buttonsContainer)
+                {
+                    btn.transform.SetParent(_buttonsContainer, false);
+                }
+            }
+
+            for (int slot = 0; slot < _optionButtons.Length; slot++)
+            {
+                Button btn = _optionButtons[slot];
+                if (btn != null)
+                {
+                    btn.transform.SetSiblingIndex(slot);
+                }
+            }
+        }
+
+        Canvas.ForceUpdateCanvases();
+
+        RectTransform panelRect = _decisionsPanel.GetComponent<RectTransform>();
+        float phoneRightX = 252f;
+        float visibleRightX = panelRect != null ? panelRect.rect.xMax : 960f;
+
+        if (panelRect != null)
+        {
+            RectTransform phoneRect = UIManager.Instance != null ? UIManager.Instance.GetPhoneVisualRectTransform() : null;
+            if (phoneRect != null && phoneRect.gameObject.activeInHierarchy)
+            {
+                Vector3[] phoneCorners = new Vector3[4];
+                phoneRect.GetWorldCorners(phoneCorners);
+                float maxX = float.MinValue;
+                for (int i = 0; i < 4; i++)
+                {
+                    float localX = panelRect.InverseTransformPoint(phoneCorners[i]).x;
+                    if (localX > maxX) maxX = localX;
+                }
+
+                phoneRightX = maxX <= 1f ? Mathf.Max(maxX, 252f) : maxX + 2f;
+            }
+
+            if (panelRect.parent is RectTransform parentRect)
+            {
+                Vector3[] parentCorners = new Vector3[4];
+                parentRect.GetWorldCorners(parentCorners);
+                float maxParentX = float.MinValue;
+                for (int i = 0; i < 4; i++)
+                {
+                    float localX = panelRect.InverseTransformPoint(parentCorners[i]).x;
+                    if (localX > maxParentX) maxParentX = localX;
+                }
+
+                if (maxParentX > phoneRightX)
+                {
+                    visibleRightX = maxParentX;
+                }
+            }
+        }
+
+        float leftBound = phoneRightX + PhoneCascadeMinGapFromPhone;
+        float rightBound = visibleRightX - PhoneCascadeRightMargin;
+        float availableWidth = Mathf.Max(PhoneCascadeMinButtonWidth, rightBound - leftBound);
+        float buttonWidth = Mathf.Clamp(availableWidth, PhoneCascadeMinButtonWidth, PhoneCascadeMaxButtonWidth);
+        float extraOffset = Mathf.Min(Mathf.Max(0f, (availableWidth - buttonWidth) * 0.5f), PhoneCascadeMaxExtraLeftOffset);
+        float centerX = leftBound + extraOffset + buttonWidth * 0.5f;
+
+        _buttonsContainer.anchorMin = new Vector2(0.5f, 0.5f);
+        _buttonsContainer.anchorMax = new Vector2(0.5f, 0.5f);
+        _buttonsContainer.pivot = new Vector2(0.5f, 0.5f);
+        _buttonsContainer.anchoredPosition = new Vector2(centerX, 0f);
+
+        if (_buttonsVerticalLayout != null)
+        {
+            _buttonsVerticalLayout.spacing = PhoneCascadeVerticalSpacing;
+            _buttonsVerticalLayout.childAlignment = TextAnchor.MiddleCenter;
+            _buttonsVerticalLayout.childControlWidth = false;
+            _buttonsVerticalLayout.childControlHeight = false;
+            _buttonsVerticalLayout.childForceExpandWidth = false;
+            _buttonsVerticalLayout.childForceExpandHeight = false;
+            _buttonsVerticalLayout.padding = new RectOffset(0, 0, 0, 0);
+        }
+
+        if (_buttonsContentSizeFitter != null)
+        {
+            _buttonsContentSizeFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            _buttonsContentSizeFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        }
+
+        if (_optionButtons != null)
+        {
+            for (int i = 0; i < _optionButtons.Length; i++)
+            {
+                Button btn = _optionButtons[i];
+                if (btn == null) continue;
+
+                RectTransform btnRect = btn.GetComponent<RectTransform>();
+                if (btnRect != null)
+                {
+                    btnRect.sizeDelta = new Vector2(buttonWidth, PhoneCascadeButtonHeight);
+                }
+
+                LayoutElement le = btn.GetComponent<LayoutElement>();
+                if (le != null)
+                {
+                    le.minWidth = buttonWidth;
+                    le.preferredWidth = buttonWidth;
+                    le.minHeight = PhoneCascadeButtonHeight;
+                    le.preferredHeight = PhoneCascadeButtonHeight;
+                }
+
+                TextMeshProUGUI tmp = btn.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (tmp != null)
+                {
+                    tmp.textWrappingMode = TextWrappingModes.Normal;
+                    tmp.overflowMode = TextOverflowModes.Overflow;
+                    tmp.enableAutoSizing = true;
+                    tmp.fontSizeMin = DecisionTextFontSizeMin;
+                    tmp.fontSizeMax = DecisionTextFontSizeMax;
+                    tmp.rectTransform.offsetMin = new Vector2(18f, 10f);
+                    tmp.rectTransform.offsetMax = new Vector2(-18f, -10f);
+                }
+            }
+        }
+
+        _isPhoneCascadeApplied = true;
+    }
+
+    private void RestoreDefaultLayout(int visibleCount)
+    {
+        if (!_defaultLayoutCached)
+        {
+            if (_row1 != null) _row1.SetActive(visibleCount >= 1);
+            if (_row2 != null) _row2.SetActive(visibleCount >= 3);
+            return;
+        }
+
+        if (_optionButtons != null && _buttonDefaultLayouts != null)
+        {
+            int count = Mathf.Min(_optionButtons.Length, _buttonDefaultLayouts.Length);
+            for (int i = 0; i < count; i++)
+            {
+                Button btn = _optionButtons[i];
+                ButtonDefaultLayout layout = _buttonDefaultLayouts[i];
+                if (btn == null) continue;
+
+                if (layout.originalParent != null && btn.transform.parent != layout.originalParent)
+                {
+                    btn.transform.SetParent(layout.originalParent, false);
+                }
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                Button btn = _optionButtons[i];
+                ButtonDefaultLayout layout = _buttonDefaultLayouts[i];
+                if (btn == null) continue;
+
+                if (layout.originalParent != null)
+                {
+                    btn.transform.SetSiblingIndex(layout.originalSiblingIndex);
+                }
+
+                RectTransform btnRect = btn.GetComponent<RectTransform>();
+                if (btnRect != null)
+                {
+                    btnRect.sizeDelta = layout.sizeDelta;
+                }
+
+                LayoutElement le = btn.GetComponent<LayoutElement>();
+                if (le != null && layout.hasLayoutElement)
+                {
+                    le.minWidth = layout.minWidth;
+                    le.minHeight = layout.minHeight;
+                    le.preferredWidth = layout.preferredWidth;
+                    le.preferredHeight = layout.preferredHeight;
+                }
+
+                TextMeshProUGUI tmp = btn.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (tmp != null && layout.hasText)
+                {
+                    tmp.textWrappingMode = TextWrappingModes.Normal;
+                    tmp.overflowMode = TextOverflowModes.Overflow;
+                    tmp.enableAutoSizing = true;
+                    tmp.fontSizeMin = DecisionTextFontSizeMin;
+                    tmp.fontSizeMax = DecisionTextFontSizeMax;
+                    tmp.rectTransform.offsetMin = new Vector2(16f, 10f);
+                    tmp.rectTransform.offsetMax = new Vector2(-16f, -10f);
+                }
+            }
+        }
+
+        if (_buttonsContainer != null)
+        {
+            _buttonsContainer.anchorMin = _defaultButtonsAnchorMin;
+            _buttonsContainer.anchorMax = _defaultButtonsAnchorMax;
+            _buttonsContainer.pivot = _defaultButtonsPivot;
+            _buttonsContainer.anchoredPosition = _defaultButtonsAnchoredPos;
+            _buttonsContainer.sizeDelta = _defaultButtonsSizeDelta;
+        }
+
+        if (_buttonsVerticalLayout != null)
+        {
+            _buttonsVerticalLayout.spacing = _defaultButtonsSpacing;
+            _buttonsVerticalLayout.childAlignment = _defaultButtonsAlignment;
+            _buttonsVerticalLayout.childControlWidth = _defaultButtonsCtrlW;
+            _buttonsVerticalLayout.childControlHeight = _defaultButtonsCtrlH;
+            _buttonsVerticalLayout.childForceExpandWidth = _defaultButtonsExpW;
+            _buttonsVerticalLayout.childForceExpandHeight = _defaultButtonsExpH;
+            if (_defaultButtonsPadding != null)
+            {
+                _buttonsVerticalLayout.padding = new RectOffset(
+                    _defaultButtonsPadding.left,
+                    _defaultButtonsPadding.right,
+                    _defaultButtonsPadding.top,
+                    _defaultButtonsPadding.bottom);
+            }
+        }
+
+        if (_buttonsContentSizeFitter != null)
+        {
+            _buttonsContentSizeFitter.horizontalFit = _defaultButtonsHFit;
+            _buttonsContentSizeFitter.verticalFit = _defaultButtonsVFit;
+        }
+
         if (_row1 != null)
         {
             _row1.SetActive(visibleCount >= 1);
@@ -474,15 +876,7 @@ public class OptionsChanger : MonoBehaviour
             _row2.SetActive(visibleCount >= 3);
         }
 
-        // Force layout rebuild so LayoutGroups update immediately without a 1-frame visual delay
-        if (_decisionsPanel != null && _decisionsPanel.activeInHierarchy)
-        {
-            var rect = _decisionsPanel.GetComponent<RectTransform>();
-            if (rect != null)
-            {
-                LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
-            }
-        }
+        _isPhoneCascadeApplied = false;
     }
 
     public void ChangeOptions(int selectedOptionId)
@@ -676,6 +1070,10 @@ public class OptionsChanger : MonoBehaviour
         if (isActive && _currentNode != null && _currentNode.HasOptions())
         {
             UpdateButtonsTexts();
+        }
+        else if (!isActive && _isPhoneCascadeApplied)
+        {
+            RestoreDefaultLayout(0);
         }
     }
 

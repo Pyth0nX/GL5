@@ -23,6 +23,7 @@ public class DailyNarrativeFlowController : MonoBehaviour
 
     private const string HomeArrivalThoughtFlag = "D1_HomeArrivalThoughtShown";
     private const string ConnectDownloadThoughtFlag = "D1_ConnectDownloadThoughtShown";
+    private const string Day2HomeJamieThoughtFlag = "D2_HomeJamieThoughtShown";
     private const string Day2EmmaSophieThoughtFlag = "D2_EmmaSophieCommentThoughtShown";
     private const string Day3HomeNoahThoughtFlag = "D3_HomeNoahThoughtShown";
     private const string Day4MorningUnknownThoughtFlag = "D4_MorningUnknownThoughtShown";
@@ -81,6 +82,7 @@ public class DailyNarrativeFlowController : MonoBehaviour
     private readonly Dictionary<string, Action> _subscriptions = new Dictionary<string, Action>(StringComparer.Ordinal);
     private Coroutine _day1ArrivalCoroutine;
     private Coroutine _day1ConnectThoughtCoroutine;
+    private Coroutine _day2HomeJamieCoroutine;
     private Coroutine _day2CommentThoughtCoroutine;
     private Coroutine _day3HomeNoahCoroutine;
     private Coroutine _day4MorningUnknownCoroutine;
@@ -173,6 +175,12 @@ public class DailyNarrativeFlowController : MonoBehaviour
         {
             StopCoroutine(_day1ConnectThoughtCoroutine);
             _day1ConnectThoughtCoroutine = null;
+        }
+
+        if (_day2HomeJamieCoroutine != null)
+        {
+            StopCoroutine(_day2HomeJamieCoroutine);
+            _day2HomeJamieCoroutine = null;
         }
 
         if (_day2CommentThoughtCoroutine != null)
@@ -403,7 +411,23 @@ public class DailyNarrativeFlowController : MonoBehaviour
                 HomeArrivalThoughtFlag,
                 "Day 1 home arrival thought shown",
                 "Whoa, someone actually texted me... Maybe I should check it and reply to see what's up.",
+                "Alex",
                 () => _day1ArrivalCoroutine = null));
+        }
+        else if (currentDay == 2 && !HasFlag(Day2HomeJamieThoughtFlag))
+        {
+            if (_day2HomeJamieCoroutine != null)
+            {
+                StopCoroutine(_day2HomeJamieCoroutine);
+            }
+
+            _day2HomeJamieCoroutine = StartCoroutine(ShowHomeThoughtAfterNotificationRoutine(
+                2,
+                Day2HomeJamieThoughtFlag,
+                "Day 2 home Jamie thought shown",
+                "Oh, Jamie just texted me... I should check her message.",
+                "Jamie",
+                () => _day2HomeJamieCoroutine = null));
         }
         else if (currentDay == 3 && !HasFlag(Day3HomeNoahThoughtFlag))
         {
@@ -416,7 +440,8 @@ public class DailyNarrativeFlowController : MonoBehaviour
                 3,
                 Day3HomeNoahThoughtFlag,
                 "Day 3 home Noah thought shown",
-                "Hmm... maybe I should reply to Noah, he seems nice.",
+                "Uhmmm... maybe I should try replying to Noah.",
+                "Noah",
                 () => _day3HomeNoahCoroutine = null));
         }
     }
@@ -444,6 +469,7 @@ public class DailyNarrativeFlowController : MonoBehaviour
             Day4MorningUnknownThoughtFlag,
             "Day 4 morning Unknown thought shown",
             "Who could that be...?",
+            "Unknown",
             () => _day4MorningUnknownCoroutine = null));
     }
 
@@ -452,6 +478,7 @@ public class DailyNarrativeFlowController : MonoBehaviour
         string flagKey,
         string flagDescription,
         string thoughtText,
+        string expectedUnreadContact,
         Action clearHandle)
     {
         float timeout = 12f;
@@ -471,10 +498,10 @@ public class DailyNarrativeFlowController : MonoBehaviour
         }
 
         float appearWait = 0f;
-        while (appearWait < 1.25f)
+        while (appearWait < 1.5f)
         {
             if (PhoneNotificationController.Instance != null &&
-                PhoneNotificationController.Instance.HasActiveOrQueuedNotifications)
+                PhoneNotificationController.Instance.IsActiveNotificationVisible)
             {
                 break;
             }
@@ -483,23 +510,22 @@ public class DailyNarrativeFlowController : MonoBehaviour
             yield return null;
         }
 
-        float notifTimeout = 8f;
-        float notifElapsed = 0f;
-        while (notifElapsed < notifTimeout &&
-               PhoneNotificationController.Instance != null &&
-               PhoneNotificationController.Instance.HasActiveOrQueuedNotifications)
-        {
-            notifElapsed += Time.unscaledDeltaTime;
-            yield return null;
-        }
+        // Wait just enough for the slide-in animation (0.45s) so the thought appears while the notification is visible,
+        // without waiting 4+ seconds for the banner to disappear after the player has already opened the chat.
+        yield return new WaitForSecondsRealtime(0.55f);
 
-        yield return new WaitForSecondsRealtime(0.35f);
+        if (!HasPendingUnreadMessageFrom(expectedUnreadContact))
+        {
+            clearHandle?.Invoke();
+            yield break;
+        }
 
         while (IsUiBusyForMonologue())
         {
             int activeDay = DayManager.Instance != null ? DayManager.Instance.GetCurrentDay() : targetDay;
             if (!string.Equals(SceneManager.GetActiveScene().name, GameScenes.Home, StringComparison.OrdinalIgnoreCase) ||
-                activeDay != targetDay)
+                activeDay != targetDay ||
+                !HasPendingUnreadMessageFrom(expectedUnreadContact))
             {
                 clearHandle?.Invoke();
                 yield break;
@@ -512,6 +538,7 @@ public class DailyNarrativeFlowController : MonoBehaviour
         if (!HasFlag(flagKey) &&
             !HasFlag(BedtimeThoughtFlagPrefix + targetDay) &&
             finalDay == targetDay &&
+            HasPendingUnreadMessageFrom(expectedUnreadContact) &&
             string.Equals(SceneManager.GetActiveScene().name, GameScenes.Home, StringComparison.OrdinalIgnoreCase))
         {
             SetFlag(flagKey, flagDescription);
@@ -519,6 +546,17 @@ public class DailyNarrativeFlowController : MonoBehaviour
         }
 
         clearHandle?.Invoke();
+    }
+
+    private static bool HasPendingUnreadMessageFrom(string contactName)
+    {
+        if (string.IsNullOrWhiteSpace(contactName) || MessagesManager.Instance == null)
+        {
+            return true;
+        }
+
+        Contact contact = MessagesManager.Instance.GetContactByName(contactName);
+        return contact != null && contact.UnreadMessagesCount() > 0;
     }
 
     private void QueueBedtimeThought(int expectedDay)

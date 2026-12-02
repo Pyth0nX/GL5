@@ -15,10 +15,10 @@ public class DayManager : MonoBehaviour
 
     public static DayManager Instance { get; private set; }
 
-    public const int ChoiceReputationStep = 6;
+    public const int ChoiceReputationStep = 12;
     public const int DefaultNeutralReputation = 50;
-    public const int Day1DebugSafeReputation = 70;
-    public const int Day1DebugRiskyReputation = 30;
+    public const int Day1DebugSafeReputation = 80;
+    public const int Day1DebugRiskyReputation = 20;
 
     private static bool _hasQueuedDebugStart;
     private static int _queuedDebugDay = 1;

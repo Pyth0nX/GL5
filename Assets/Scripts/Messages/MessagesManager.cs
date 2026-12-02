@@ -696,7 +696,7 @@ public class MessagesManager : MonoBehaviour
                 $"Armed optional parent check-in for {incidentKey}");
         }
 
-        AdvanceContactNarrativeNodeByEvent("Mom", optionalMomNodeId);
+        AdvanceContactNarrativeNodeByEvent("Mom", optionalMomNodeId, notifyAndMarkUnread: false);
     }
 
     private static void MarkParentIncidentTold(string incidentKey)
@@ -1035,7 +1035,7 @@ public class MessagesManager : MonoBehaviour
         }
     }
 
-    public void AdvanceContactNarrativeNodeByEvent(string contactName, int newNarrativeNodeId)
+    public void AdvanceContactNarrativeNodeByEvent(string contactName, int newNarrativeNodeId, bool notifyAndMarkUnread = true)
     {
         Contact contact = GetContactByName(contactName);
         if (contact == null)
@@ -1110,7 +1110,7 @@ public class MessagesManager : MonoBehaviour
                 bool hasMore = addedCount > 0 || (nextIndex < dialogues.Count) || newNode.HasOptions();
                 contact.SetHasNewMessages(hasMore);
 
-                if (!IsCurrentlyViewingContact(contact.Name()))
+                if (notifyAndMarkUnread && !IsCurrentlyViewingContact(contact.Name()))
                 {
                     if (addedCount > 0)
                     {
@@ -1128,7 +1128,7 @@ public class MessagesManager : MonoBehaviour
                     ? PhoneApp.Connect
                     : PhoneApp.Messages;
 
-                if (addedCount >= 1 && firstNpcMessage != null)
+                if (notifyAndMarkUnread && addedCount >= 1 && firstNpcMessage != null)
                 {
                     string rawSenderName = !string.IsNullOrEmpty(firstNpcMessage.SpeakerName())
                         ? firstNpcMessage.SpeakerName()
@@ -1146,7 +1146,7 @@ public class MessagesManager : MonoBehaviour
                 bool hasMore = (dialogues != null && dialogues.Count > 0) || newNode.HasOptions();
                 contact.SetHasNewMessages(hasMore);
 
-                if (hasMore && !IsCurrentlyViewingContact(contact.Name()))
+                if (notifyAndMarkUnread && hasMore && !IsCurrentlyViewingContact(contact.Name()))
                 {
                     contact.AddUnreadMessages(1);
                 }

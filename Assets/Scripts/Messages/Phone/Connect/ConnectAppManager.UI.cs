@@ -785,6 +785,7 @@ public partial class ConnectAppManager
 
         s_activeTab = ConnectTab.Profile;
         RenderCurrentState();
+        TryStartNavigationTutorialAfterProfileCreation();
 
         if (SaveManager.HasInstance && SaveManager.Instance.HasActiveSlot)
         {
@@ -896,6 +897,7 @@ public partial class ConnectAppManager
         BuildTopHeaderBar();
         BuildEmptyInboxPanel();
         BuildProfileFeedView();
+        BuildNavigationTutorialOverlay();
         BuildPersistentBottomNavBar();
     }
 
@@ -1074,6 +1076,464 @@ public partial class ConnectAppManager
         _profileView.SetActive(false);
     }
 
+    private void BuildNavigationTutorialOverlay()
+    {
+        if (_mainConnectView == null)
+        {
+            return;
+        }
+
+        _navTutorialOverlay = new GameObject(
+            "ConnectNavigationTutorialOverlay",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(Image));
+        _navTutorialOverlay.layer = gameObject.layer;
+        _navTutorialOverlay.transform.SetParent(_mainConnectView.transform, false);
+        StretchRect(_navTutorialOverlay.GetComponent<RectTransform>(), Vector2.zero, Vector2.zero);
+
+        Image scrim = _navTutorialOverlay.GetComponent<Image>();
+        scrim.color = new Color(0.05f, 0.03f, 0.09f, 0.46f);
+        scrim.raycastTarget = true;
+
+        GameObject cardGO = new GameObject(
+            "TutorialCard",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(Image),
+            typeof(UnityEngine.UI.Outline),
+            typeof(VerticalLayoutGroup),
+            typeof(ContentSizeFitter));
+        cardGO.layer = gameObject.layer;
+        cardGO.transform.SetParent(_navTutorialOverlay.transform, false);
+
+        _navTutorialCardRect = cardGO.GetComponent<RectTransform>();
+        _navTutorialCardRect.anchorMin = new Vector2(0.5f, 0.5f);
+        _navTutorialCardRect.anchorMax = new Vector2(0.5f, 0.5f);
+        _navTutorialCardRect.pivot = new Vector2(0.5f, 0.5f);
+        _navTutorialCardRect.anchoredPosition = new Vector2(0f, -120f);
+        _navTutorialCardRect.sizeDelta = new Vector2(404f, 240f);
+
+        Image cardBg = cardGO.GetComponent<Image>();
+        cardBg.sprite = GetRoundedCardSprite();
+        cardBg.type = Image.Type.Sliced;
+        cardBg.color = CardWhite;
+
+        UnityEngine.UI.Outline cardOutline = cardGO.GetComponent<UnityEngine.UI.Outline>();
+        cardOutline.effectColor = AccentPink;
+        cardOutline.effectDistance = new Vector2(2f, -2f);
+
+        VerticalLayoutGroup cardVlg = cardGO.GetComponent<VerticalLayoutGroup>();
+        cardVlg.padding = new RectOffset(16, 16, 14, 14);
+        cardVlg.spacing = 10f;
+        cardVlg.childAlignment = TextAnchor.UpperLeft;
+        cardVlg.childControlWidth = true;
+        cardVlg.childControlHeight = true;
+        cardVlg.childForceExpandWidth = true;
+        cardVlg.childForceExpandHeight = false;
+
+        ContentSizeFitter cardCsf = cardGO.GetComponent<ContentSizeFitter>();
+        cardCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        cardCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        // Header row: step badge pill on the left, Skip button on the right
+        GameObject headerRow = new GameObject(
+            "HeaderRow",
+            typeof(RectTransform),
+            typeof(HorizontalLayoutGroup),
+            typeof(LayoutElement));
+        headerRow.layer = gameObject.layer;
+        headerRow.transform.SetParent(cardGO.transform, false);
+        LayoutElement headerLE = headerRow.GetComponent<LayoutElement>();
+        headerLE.minHeight = 28f;
+        headerLE.preferredHeight = 28f;
+
+        HorizontalLayoutGroup headerHlg = headerRow.GetComponent<HorizontalLayoutGroup>();
+        headerHlg.spacing = 8f;
+        headerHlg.childAlignment = TextAnchor.MiddleLeft;
+        headerHlg.childControlWidth = true;
+        headerHlg.childControlHeight = true;
+        headerHlg.childForceExpandWidth = false;
+        headerHlg.childForceExpandHeight = false;
+
+        GameObject badgeGO = new GameObject(
+            "StepBadge",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(Image),
+            typeof(LayoutElement));
+        badgeGO.layer = gameObject.layer;
+        badgeGO.transform.SetParent(headerRow.transform, false);
+        LayoutElement badgeLE = badgeGO.GetComponent<LayoutElement>();
+        badgeLE.minWidth = 178f;
+        badgeLE.preferredWidth = 178f;
+        badgeLE.minHeight = 26f;
+        badgeLE.preferredHeight = 26f;
+
+        Image badgeBg = badgeGO.GetComponent<Image>();
+        badgeBg.sprite = GetRoundedPillSprite();
+        badgeBg.type = Image.Type.Sliced;
+        badgeBg.color = new Color(0.455f, 0.145f, 0.467f, 0.14f);
+
+        _navTutorialStepBadgeText = CreateText(
+            "BadgeLabel",
+            badgeGO.transform,
+            "CONNECT GUIDE  \u2022  1 / 3",
+            13f,
+            FontStyles.Bold,
+            AccentPlum);
+        StretchRect(_navTutorialStepBadgeText.rectTransform, new Vector2(10f, 0f), new Vector2(-10f, 0f));
+        _navTutorialStepBadgeText.alignment = TextAlignmentOptions.Center;
+        _navTutorialStepBadgeText.textWrappingMode = TextWrappingModes.NoWrap;
+        _navTutorialStepBadgeText.raycastTarget = false;
+
+        GameObject spacerGO = new GameObject("Spacer", typeof(RectTransform), typeof(LayoutElement));
+        spacerGO.layer = gameObject.layer;
+        spacerGO.transform.SetParent(headerRow.transform, false);
+        spacerGO.GetComponent<LayoutElement>().flexibleWidth = 1f;
+
+        GameObject skipGO = new GameObject(
+            "SkipButton",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(Image),
+            typeof(Button),
+            typeof(LayoutElement));
+        skipGO.layer = gameObject.layer;
+        skipGO.transform.SetParent(headerRow.transform, false);
+        LayoutElement skipLE = skipGO.GetComponent<LayoutElement>();
+        skipLE.minWidth = 56f;
+        skipLE.preferredWidth = 56f;
+        skipLE.minHeight = 26f;
+        skipLE.preferredHeight = 26f;
+
+        Image skipBg = skipGO.GetComponent<Image>();
+        skipBg.color = new Color(1f, 1f, 1f, 0.01f);
+
+        _navTutorialSkipButton = skipGO.GetComponent<Button>();
+        DisableNavigation(_navTutorialSkipButton);
+        _navTutorialSkipButton.targetGraphic = skipBg;
+        _navTutorialSkipButton.onClick.AddListener(() => FinishNavigationTutorial(reRender: true));
+
+        TMP_Text skipLabel = CreateText("SkipLabel", skipGO.transform, "Skip", 13.5f, FontStyles.Bold, MutedSlate);
+        StretchRect(skipLabel.rectTransform, Vector2.zero, Vector2.zero);
+        skipLabel.alignment = TextAlignmentOptions.MidlineRight;
+        skipLabel.raycastTarget = false;
+
+        // Title & body
+        _navTutorialTitleText = CreateText("Title", cardGO.transform, "Navigating Connect", 20f, FontStyles.Bold, InkDark);
+        _navTutorialTitleText.textWrappingMode = TextWrappingModes.Normal;
+        _navTutorialTitleText.raycastTarget = false;
+
+        _navTutorialBodyText = CreateText("Body", cardGO.transform, string.Empty, 15.5f, FontStyles.Normal, MutedSlate);
+        _navTutorialBodyText.textWrappingMode = TextWrappingModes.Normal;
+        _navTutorialBodyText.raycastTarget = false;
+
+        // Example UI Chip (shown on steps 2 & 3)
+        _navTutorialChipContainer = new GameObject(
+            "ExampleChip",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(Image),
+            typeof(UnityEngine.UI.Outline),
+            typeof(LayoutElement));
+        _navTutorialChipContainer.layer = gameObject.layer;
+        _navTutorialChipContainer.transform.SetParent(cardGO.transform, false);
+        LayoutElement chipLE = _navTutorialChipContainer.GetComponent<LayoutElement>();
+        chipLE.minHeight = 34f;
+        chipLE.preferredHeight = 34f;
+
+        Image chipBg = _navTutorialChipContainer.GetComponent<Image>();
+        chipBg.sprite = GetRoundedPillSprite();
+        chipBg.type = Image.Type.Sliced;
+        chipBg.color = CardSurfaceSoft;
+
+        UnityEngine.UI.Outline chipOutline = _navTutorialChipContainer.GetComponent<UnityEngine.UI.Outline>();
+        chipOutline.effectColor = BorderSoft;
+        chipOutline.effectDistance = new Vector2(1f, -1f);
+
+        _navTutorialChipText = CreateText("ChipLabel", _navTutorialChipContainer.transform, string.Empty, 15f, FontStyles.Bold, AccentPlum);
+        StretchRect(_navTutorialChipText.rectTransform, new Vector2(12f, 0f), new Vector2(-12f, 0f));
+        _navTutorialChipText.alignment = TextAlignmentOptions.Center;
+        _navTutorialChipText.raycastTarget = false;
+
+        // Directional pointer hint (shown on steps 1 & 3)
+        _navTutorialPointerText = CreateText("PointerHint", cardGO.transform, string.Empty, 14f, FontStyles.Bold, AccentPink);
+        _navTutorialPointerText.alignment = TextAlignmentOptions.Center;
+        _navTutorialPointerText.textWrappingMode = TextWrappingModes.Normal;
+        _navTutorialPointerText.raycastTarget = false;
+
+        // Footer row: Back & Next / Got it! buttons
+        GameObject footerRow = new GameObject(
+            "FooterRow",
+            typeof(RectTransform),
+            typeof(HorizontalLayoutGroup),
+            typeof(LayoutElement));
+        footerRow.layer = gameObject.layer;
+        footerRow.transform.SetParent(cardGO.transform, false);
+        LayoutElement footerLE = footerRow.GetComponent<LayoutElement>();
+        footerLE.minHeight = 40f;
+        footerLE.preferredHeight = 40f;
+
+        HorizontalLayoutGroup footerHlg = footerRow.GetComponent<HorizontalLayoutGroup>();
+        footerHlg.spacing = 10f;
+        footerHlg.childAlignment = TextAnchor.MiddleCenter;
+        footerHlg.childControlWidth = true;
+        footerHlg.childControlHeight = true;
+        footerHlg.childForceExpandWidth = true;
+        footerHlg.childForceExpandHeight = true;
+
+        GameObject backGO = new GameObject(
+            "BackButton",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(Image),
+            typeof(Button),
+            typeof(LayoutElement));
+        backGO.layer = gameObject.layer;
+        backGO.transform.SetParent(footerRow.transform, false);
+
+        Image backImg = backGO.GetComponent<Image>();
+        backImg.sprite = GetRoundedPillSprite();
+        backImg.type = Image.Type.Sliced;
+        backImg.color = CardSurfaceSoft;
+
+        _navTutorialBackButton = backGO.GetComponent<Button>();
+        DisableNavigation(_navTutorialBackButton);
+        _navTutorialBackButton.targetGraphic = backImg;
+        _navTutorialBackButton.onClick.AddListener(() => ShowNavigationTutorialStep(_navTutorialStep - 1));
+
+        TMP_Text backLabel = CreateText("Label", backGO.transform, "< Back", 15f, FontStyles.Bold, InkDark);
+        StretchRect(backLabel.rectTransform, Vector2.zero, Vector2.zero);
+        backLabel.alignment = TextAlignmentOptions.Center;
+        backLabel.raycastTarget = false;
+
+        GameObject nextGO = new GameObject(
+            "NextButton",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(Image),
+            typeof(Button),
+            typeof(LayoutElement));
+        nextGO.layer = gameObject.layer;
+        nextGO.transform.SetParent(footerRow.transform, false);
+
+        Image nextImg = nextGO.GetComponent<Image>();
+        nextImg.sprite = GetRoundedPillSprite();
+        nextImg.type = Image.Type.Sliced;
+        nextImg.color = AccentPink;
+
+        _navTutorialNextButton = nextGO.GetComponent<Button>();
+        DisableNavigation(_navTutorialNextButton);
+        _navTutorialNextButton.targetGraphic = nextImg;
+        _navTutorialNextButton.onClick.AddListener(() =>
+        {
+            if (_navTutorialStep < 2)
+            {
+                ShowNavigationTutorialStep(_navTutorialStep + 1);
+            }
+            else
+            {
+                FinishNavigationTutorial(reRender: true);
+            }
+        });
+
+        _navTutorialNextButtonLabel = CreateText("Label", nextGO.transform, "Next >", 15.5f, FontStyles.Bold, Color.white);
+        StretchRect(_navTutorialNextButtonLabel.rectTransform, Vector2.zero, Vector2.zero);
+        _navTutorialNextButtonLabel.alignment = TextAlignmentOptions.Center;
+        _navTutorialNextButtonLabel.raycastTarget = false;
+
+        _navTutorialOverlay.SetActive(false);
+    }
+
+    private void TryStartNavigationTutorialAfterProfileCreation()
+    {
+        if (DecisionDataManager.Instance != null &&
+            DecisionDataManager.Instance.GetIntVariable(NavigationTutorialCompletedVar, 0) > 0)
+        {
+            return;
+        }
+
+        _navTutorialActive = true;
+        ShowNavigationTutorialStep(0);
+    }
+
+    private ConnectPostData FindFirstVisiblePostForNavigationTutorial()
+    {
+        for (int i = s_posts.Count - 1; i >= 0; i--)
+        {
+            if (s_posts[i] != null && !s_posts[i].isDeleted)
+            {
+                return s_posts[i];
+            }
+        }
+        return null;
+    }
+
+    private void ShowNavigationTutorialStep(int stepIndex)
+    {
+        EnsureUI();
+        if (_navTutorialOverlay == null)
+        {
+            return;
+        }
+
+        _navTutorialActive = true;
+        _navTutorialStep = Mathf.Clamp(stepIndex, 0, 2);
+        s_activeTab = ConnectTab.Profile;
+
+        ConnectPostData firstPost = FindFirstVisiblePostForNavigationTutorial();
+
+        if (_navTutorialStep == 0)
+        {
+            s_focusedCommentsPostId = string.Empty;
+            RenderCurrentState();
+
+            Canvas.ForceUpdateCanvases();
+            if (_profileScrollRect != null)
+            {
+                _profileScrollRect.verticalNormalizedPosition = 1f;
+            }
+
+            if (_bottomNavOutline != null)
+            {
+                _bottomNavOutline.effectColor = AccentPink;
+            }
+
+            if (_navTutorialCardRect != null)
+            {
+                _navTutorialCardRect.anchoredPosition = new Vector2(0f, -120f);
+            }
+
+            _navTutorialStepBadgeText.text = "CONNECT GUIDE  \u2022  1 / 3";
+            _navTutorialTitleText.text = "Navigating Connect";
+            _navTutorialBodyText.text = "Use the bottom bar to switch between <b>Messages</b> (your direct chats) and <b>Profile</b> (your bio and posts). Scroll down on your Profile to browse your posts.";
+            _navTutorialChipContainer.SetActive(false);
+            _navTutorialPointerText.gameObject.SetActive(true);
+            _navTutorialPointerText.text = "\u25BC   Messages & Profile tabs below   \u25BC";
+            _navTutorialBackButton.gameObject.SetActive(false);
+            _navTutorialNextButtonLabel.text = "Next >";
+        }
+        else if (_navTutorialStep == 1)
+        {
+            s_focusedCommentsPostId = string.Empty;
+            RenderCurrentState();
+
+            Canvas.ForceUpdateCanvases();
+            if (_profileScrollRect != null)
+            {
+                _profileScrollRect.verticalNormalizedPosition = 0.05f;
+            }
+
+            if (_bottomNavOutline != null)
+            {
+                _bottomNavOutline.effectColor = _defaultBottomNavOutlineColor;
+            }
+
+            if (_navTutorialCardRect != null)
+            {
+                _navTutorialCardRect.anchoredPosition = new Vector2(0f, 95f);
+            }
+
+            int commentCount = firstPost != null
+                ? Mathf.Max(firstPost.commentsCount, GetDisplayCommentsForPost(firstPost).Count)
+                : 3;
+
+            _navTutorialStepBadgeText.text = "CONNECT GUIDE  \u2022  2 / 3";
+            _navTutorialTitleText.text = "Checking Post Comments";
+            _navTutorialBodyText.text = "Scroll down to any post on your Profile and tap the <b>View comments</b> button underneath it to open the full comment thread.";
+            _navTutorialChipContainer.SetActive(true);
+            _navTutorialChipText.text = $"View comments ({commentCount})";
+            _navTutorialPointerText.gameObject.SetActive(false);
+            _navTutorialBackButton.gameObject.SetActive(true);
+            _navTutorialNextButtonLabel.text = "Next >";
+        }
+        else
+        {
+            s_focusedCommentsPostId = firstPost != null ? firstPost.postId : string.Empty;
+            RenderCurrentState();
+
+            if (_bottomNavOutline != null)
+            {
+                _bottomNavOutline.effectColor = _defaultBottomNavOutlineColor;
+            }
+
+            if (_navTutorialCardRect != null)
+            {
+                _navTutorialCardRect.anchoredPosition = new Vector2(0f, -110f);
+            }
+
+            _navTutorialStepBadgeText.text = "CONNECT GUIDE  \u2022  3 / 3";
+            _navTutorialTitleText.text = "Leaving the Comments Screen";
+            _navTutorialBodyText.text = "To exit comments, tap <b>< Back to profile</b> at the top of the screen, or press the phone's <b>Back</b> button at the bottom right.";
+            _navTutorialChipContainer.SetActive(true);
+            _navTutorialChipText.text = "< Back to profile";
+            _navTutorialPointerText.gameObject.SetActive(true);
+            _navTutorialPointerText.text = "\u25B2   Tap < Back to profile above   \u25B2";
+            _navTutorialBackButton.gameObject.SetActive(true);
+            _navTutorialNextButtonLabel.text = "Got it!";
+        }
+
+        _navTutorialOverlay.SetActive(true);
+        _navTutorialOverlay.transform.SetAsLastSibling();
+        Canvas.ForceUpdateCanvases();
+        if (_navTutorialCardRect != null)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_navTutorialCardRect);
+        }
+    }
+
+    private void FinishNavigationTutorial(bool reRender)
+    {
+        HideNavigationTutorialVisuals();
+
+        DecisionDataManager.Instance?.SetOrAddIntVariable(
+            NavigationTutorialCompletedVar,
+            1,
+            "Completed Connect navigation mini-tutorial");
+
+        s_focusedCommentsPostId = string.Empty;
+
+        if (reRender)
+        {
+            RenderCurrentState();
+        }
+    }
+
+    private void HideNavigationTutorialVisuals()
+    {
+        _navTutorialActive = false;
+        _navTutorialStep = 0;
+
+        if (_navTutorialOverlay != null)
+        {
+            _navTutorialOverlay.SetActive(false);
+        }
+
+        if (_bottomNavOutline != null)
+        {
+            _bottomNavOutline.effectColor = _defaultBottomNavOutlineColor;
+        }
+    }
+
+    private void SyncNavigationTutorialOverlayVisibility()
+    {
+        if (_navTutorialOverlay == null)
+        {
+            return;
+        }
+
+        if (_navTutorialActive)
+        {
+            _navTutorialOverlay.SetActive(true);
+            _navTutorialOverlay.transform.SetAsLastSibling();
+        }
+        else
+        {
+            _navTutorialOverlay.SetActive(false);
+        }
+    }
+
     private void BuildPersistentBottomNavBar()
     {
         Transform parentRoot = _phoneStateMachine != null ? _phoneStateMachine.transform : transform;
@@ -1114,6 +1574,8 @@ public partial class ConnectAppManager
         UnityEngine.UI.Outline navOutline = _bottomNavBar.GetComponent<UnityEngine.UI.Outline>();
         navOutline.effectColor = new Color(0.28f, 0.21f, 0.39f, 1f);
         navOutline.effectDistance = new Vector2(1.5f, -1.5f);
+        _bottomNavOutline = navOutline;
+        _defaultBottomNavOutlineColor = navOutline.effectColor;
 
         GameObject rowGO = new GameObject("TabsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
         rowGO.layer = gameObject.layer;

@@ -72,12 +72,29 @@ public class UIManager : MonoBehaviour
     private GameObject _dayTrackerRoot;
     private TextMeshProUGUI _dayTrackerText;
     private int _displayedDay = -1;
+    private RectTransform _phoneVisualRect;
 
     private UIState _currentState = UIState.NONE;
 
     public bool IsConnectDownloadAvailable => _connectDownloadAvailable;
     public bool IsConnectInstalled => _connectInstalled;
     public bool IsConnectProfileCreated => _connectProfileCreated;
+    public bool IsPhoneOpen => _currentState == UIState.PHONE || (_phone != null && _phone.activeInHierarchy);
+
+    public RectTransform GetPhoneVisualRectTransform()
+    {
+        if (_phone == null) return null;
+
+        if (_phoneVisualRect == null)
+        {
+            Transform phoneBg = FindChildByName(_phone.transform, "PhoneBG");
+            _phoneVisualRect = phoneBg != null
+                ? phoneBg.GetComponent<RectTransform>()
+                : _phone.GetComponent<RectTransform>();
+        }
+
+        return _phoneVisualRect;
+    }
 
     private void Awake()
     {

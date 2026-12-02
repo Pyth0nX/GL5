@@ -135,6 +135,7 @@ public class PhoneNotificationController : MonoBehaviour
     private Coroutine _displayCoroutine = null;
 
     public bool HasActiveOrQueuedNotifications => _isActiveNotificationVisible || _notificationQueue.Count > 0;
+    public bool IsActiveNotificationVisible => _isActiveNotificationVisible;
     private Vector2 _onScreenPosition;
     private Vector2 _offScreenPosition;
     private bool _isInitialized = false;

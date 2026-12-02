@@ -33,6 +33,7 @@ public partial class ConnectAppManager : MonoBehaviour
     public const string ProfilePhotoIsPersonalVar = "Connect_ProfilePhotoIsPersonal";
     public const string SharedOrPostedPersonalPhotoVar = "Player_SharedOrPostedPersonalPhoto";
     public const string Day2CommentsViewedVar = "D2_PostCommentsViewed";
+    public const string NavigationTutorialCompletedVar = "Connect_NavTutorialCompleted";
 
     private static ConnectProfileData s_profileData = new ConnectProfileData();
     private static readonly List<ConnectPostData> s_posts = new List<ConnectPostData>();
@@ -161,6 +162,24 @@ public partial class ConnectAppManager : MonoBehaviour
     private Image _profileTabAccent;
     private Image _profileTabIcon;
     private TMP_Text _profileTabLabel;
+    private UnityEngine.UI.Outline _bottomNavOutline;
+    private Color _defaultBottomNavOutlineColor = new Color(0.28f, 0.21f, 0.39f, 1f);
+
+    // Post-profile-creation Connect navigation mini-tutorial
+    private GameObject _navTutorialOverlay;
+    private RectTransform _navTutorialCardRect;
+    private TMP_Text _navTutorialStepBadgeText;
+    private TMP_Text _navTutorialTitleText;
+    private TMP_Text _navTutorialBodyText;
+    private GameObject _navTutorialChipContainer;
+    private TMP_Text _navTutorialChipText;
+    private TMP_Text _navTutorialPointerText;
+    private Button _navTutorialBackButton;
+    private Button _navTutorialNextButton;
+    private TMP_Text _navTutorialNextButtonLabel;
+    private Button _navTutorialSkipButton;
+    private bool _navTutorialActive;
+    private int _navTutorialStep;
 
     private void Awake()
     {
@@ -212,6 +231,11 @@ public partial class ConnectAppManager : MonoBehaviour
 
     public void SelectTab(ConnectTab tab)
     {
+        if (_navTutorialActive)
+        {
+            FinishNavigationTutorial(reRender: false);
+        }
+
         s_activeTab = tab;
         ClearFocusedCommentsAndHandleClose();
 
@@ -234,6 +258,11 @@ public partial class ConnectAppManager : MonoBehaviour
 
     public void OnConnectExited(PhoneState nextState)
     {
+        if (_navTutorialActive)
+        {
+            FinishNavigationTutorial(reRender: false);
+        }
+
         if (_createProfileView != null) _createProfileView.SetActive(false);
         if (_mainConnectView != null) _mainConnectView.SetActive(false);
         if (_profileView != null) _profileView.SetActive(false);
@@ -273,6 +302,12 @@ public partial class ConnectAppManager : MonoBehaviour
 
     public bool TryHandleBackButton()
     {
+        if (_navTutorialActive)
+        {
+            FinishNavigationTutorial(reRender: true);
+            return true;
+        }
+
         if (s_activeTab == ConnectTab.Profile && !string.IsNullOrEmpty(s_focusedCommentsPostId))
         {
             ClearFocusedCommentsAndHandleClose();
@@ -332,6 +367,7 @@ public partial class ConnectAppManager : MonoBehaviour
             if (contactsTab != null) contactsTab.SetActive(false);
 
             SetBottomNavVisible(false);
+            HideNavigationTutorialVisuals();
             ClearValidationError();
             UpdateAvatarPreviewUI();
             UpdateUseRealNameButtonVisual();
@@ -378,6 +414,8 @@ public partial class ConnectAppManager : MonoBehaviour
 
             RebuildProfileAndPostsFeed();
         }
+
+        SyncNavigationTutorialOverlayVisibility();
     }
 
     private void ApplyConnectContactsRect(GameObject contactsTab)
