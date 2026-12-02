@@ -789,7 +789,7 @@ public class MessagesUI : MonoBehaviour
         }
     }
 
-    private void StopAnimationQueue()
+    public void StopAnimationQueue()
     {
         if (_processQueueCoroutine != null)
         {

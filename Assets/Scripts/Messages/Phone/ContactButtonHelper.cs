@@ -49,47 +49,13 @@ public class ContactButtonHelper : MonoBehaviour
     {
         if (MessagesManager.Instance == null) return;
 
-        string contactName = ResolveContactName();
-        MessagesManager.Instance.MarkContactNotificationsAsRead(contactName);
-        MessagesManager.Instance.GetPhoneStateMachine()?.ChangeState((int)PhoneState.MESSAGING);
-        MessagesManager.Instance.SetCurrentContact(contactName);
-
-        MessagesUI ui = MessagesManager.Instance.GetMessagesUI();
-        if (ui != null)
-        {
-            ui.SetContactName(contactName);
-            ui.CreateMessages();
-        }
-
         OptionsChanger optionsChanger = MessagesManager.Instance.GetOptionsChanger();
-        if (optionsChanger != null)
+        if (optionsChanger != null && optionsChanger.IsDecisionsPanelActive())
         {
-            optionsChanger.SetCurrentNode(MessagesManager.Instance.GetCurrentContactNarrativeNode());
+            return;
         }
 
-        ShowDecisionAvailable();
-        ShowDialogueAvailable();
-    }
-
-    private void ShowDecisionAvailable()
-    {
-        Contact current = MessagesManager.Instance.GetCurrentContact();
-        if (current != null && current.HasNewMessages()) return;
-
-        NarrativeNode node = MessagesManager.Instance.GetCurrentContactNarrativeNode();
-        if (node != null && node.HasOptions() && node.ResponseMode() == PhoneResponseMode.DecisionOverlay)
-        {
-            MessagesManager.Instance.GetOptionsChanger()?.ActiveDecisionsPanel(true);
-            MessagesManager.Instance.GetPhoneStateMachine()?.ShowDecisionsTab();
-        }
-    }
-
-    private void ShowDialogueAvailable()
-    {
-        Contact current = MessagesManager.Instance.GetCurrentContact();
-        if (current != null && current.HasNewMessages())
-        {
-            MessagesManager.Instance.GetPhoneStateMachine()?.ShowDialogueTab();
-        }
+        string contactName = ResolveContactName();
+        MessagesManager.Instance.OpenContactConversation(contactName);
     }
 }

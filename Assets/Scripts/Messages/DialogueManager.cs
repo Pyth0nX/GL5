@@ -636,6 +636,12 @@ public class DialogueManager : MonoBehaviour
             return;
         }
 
+        OptionsChanger optionsChanger = MessagesManager.Instance != null ? MessagesManager.Instance.GetOptionsChanger() : null;
+        if (optionsChanger != null && optionsChanger.IsDecisionsPanelActive())
+        {
+            return;
+        }
+
         if (shouldRestore || (UIManager.Instance != null && UIManager.Instance.GetCurrentState() == UIState.DEFAULT))
         {
             InputManager.Instance?.EnableMovementMap();

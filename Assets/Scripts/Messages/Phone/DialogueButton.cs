@@ -159,6 +159,12 @@ public class DialogueButton : MonoBehaviour
 
     private void Update()
     {
+        if (_inputField != null && _inputField.isFocused &&
+            Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            UnfocusInputField();
+        }
+
         RefreshActiveContactTracking();
         UpdateBarState();
         CheckNpcFastForwardInput();
@@ -760,7 +766,7 @@ public class DialogueButton : MonoBehaviour
         if (!currentNode.HasOptions())
         {
             currentNode.ApplyEndReputationImpact();
-            PublishNodeEndEvent(currentNode);
+            MessagesManager.PublishNodeEndEvent(currentNode);
 
             int nextNodeId = currentNode.IsLoop() ? currentNode.GetLoopTargetNodeId() : currentNode.ResolveNextNode();
             nextNodeId = MessagesManager.Instance.ResolveEntryRedirects(nextNodeId);
@@ -1582,38 +1588,6 @@ public class DialogueButton : MonoBehaviour
                     break;
                 case EventDataType.STRING:
                     EventBus.Instance.Publish<string>(option.eventToPublish, (string)val);
-                    break;
-            }
-        }
-    }
-
-    private static void PublishNodeEndEvent(NarrativeNode node)
-    {
-        if (node == null || string.IsNullOrEmpty(node.EventOnEnd()) || EventBus.Instance == null)
-        {
-            return;
-        }
-
-        EventBus.Instance.Publish(node.EventOnEnd());
-
-        if (node.EndEventDataType() != EventDataType.NONE)
-        {
-            object val = node.EventDataValue();
-            if (val == null) return;
-
-            switch (node.EndEventDataType())
-            {
-                case EventDataType.INT:
-                    EventBus.Instance.Publish<int>(node.EventOnEnd(), (int)val);
-                    break;
-                case EventDataType.FLOAT:
-                    EventBus.Instance.Publish<float>(node.EventOnEnd(), (float)val);
-                    break;
-                case EventDataType.BOOL:
-                    EventBus.Instance.Publish<bool>(node.EventOnEnd(), (bool)val);
-                    break;
-                case EventDataType.STRING:
-                    EventBus.Instance.Publish<string>(node.EventOnEnd(), (string)val);
                     break;
             }
         }

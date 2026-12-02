@@ -144,10 +144,12 @@ public class PlayerController : MonoBehaviour
 
     private void HandlePhone()
     {
+        OptionsChanger optionsChanger = MessagesManager.Instance != null ? MessagesManager.Instance.GetOptionsChanger() : null;
         if ((UIManager.Instance != null && UIManager.Instance.IsScenarioSystemOpen) ||
             (ScenarioSystemUI.Instance != null && ScenarioSystemUI.Instance.IsVisible) ||
             (TransitionManager.Instance != null && TransitionManager.Instance.IsTransitioning) ||
             (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive) ||
+            (optionsChanger != null && optionsChanger.IsDecisionsPanelActive()) ||
             (UIManager.Instance != null && UIManager.Instance.GetCurrentState() == UIState.CONVERSATION) ||
             (_playerStateMachine != null && !_playerStateMachine.IsPhoneOpen() && _playerStateMachine.GetCurrentState() == PlayerState.Interacting))
         {

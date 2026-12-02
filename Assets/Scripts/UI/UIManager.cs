@@ -426,6 +426,9 @@ public class UIManager : MonoBehaviour
         if (IsScenarioSystemOpen) return false;
         if (SettingsPanelUI.Instance != null && SettingsPanelUI.Instance.IsPanelOpen()) return false;
         if (_simpleChoicePanel != null && _simpleChoicePanel.activeSelf) return false;
+        OptionsChanger optionsChanger = MessagesManager.Instance != null ? MessagesManager.Instance.GetOptionsChanger() : null;
+        if (optionsChanger != null && optionsChanger.IsDecisionsPanelActive()) return false;
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive) return false;
         return true;
     }
 
@@ -769,14 +772,30 @@ public class UIManager : MonoBehaviour
                 break;
             case UIState.DEFAULT:
                 {
-                    if (InputManager.Instance != null)
+                    OptionsChanger optionsChanger = MessagesManager.Instance != null ? MessagesManager.Instance.GetOptionsChanger() : null;
+                    bool decisionActive = optionsChanger != null && optionsChanger.IsDecisionsPanelActive();
+                    bool dialogueActive = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive;
+                    if (decisionActive || dialogueActive)
                     {
-                        InputManager.Instance.EnableMovementMap();
-                        InputManager.Instance.EnablePhone();
-                        InputManager.Instance.EnableMenuAction();
-                        InputManager.Instance.EnableInteract();
+                        if (InputManager.Instance != null)
+                        {
+                            InputManager.Instance.DisableMovementMap();
+                            InputManager.Instance.DisableInteract();
+                            InputManager.Instance.DisablePhone();
+                        }
+                        UnlockMouse();
                     }
-                    LockMouse();
+                    else
+                    {
+                        if (InputManager.Instance != null)
+                        {
+                            InputManager.Instance.EnableMovementMap();
+                            InputManager.Instance.EnablePhone();
+                            InputManager.Instance.EnableMenuAction();
+                            InputManager.Instance.EnableInteract();
+                        }
+                        LockMouse();
+                    }
                 }
                 break;
             case UIState.PHONE:
@@ -1110,6 +1129,58 @@ public class UIManager : MonoBehaviour
 
         phoneState.SetBackButtonState((int)PhoneState.IDLE);
         phoneState.UpdatePhoneBackground();
+    }
+
+    public void SetDecisionOverlayBlocking(bool isActive)
+    {
+        if (isActive)
+        {
+            if (_phoneCanvasGroup != null)
+            {
+                _phoneCanvasGroup.interactable = false;
+                _phoneCanvasGroup.blocksRaycasts = true;
+            }
+
+            if (InputManager.Instance != null)
+            {
+                InputManager.Instance.DisableMovementMap();
+                InputManager.Instance.DisableInteract();
+                InputManager.Instance.DisablePhone();
+            }
+
+            UnlockMouse();
+            return;
+        }
+
+        if (_currentState == UIState.PHONE)
+        {
+            SetPhoneAppInteraction(true);
+            UnlockMouse();
+            return;
+        }
+
+        if (_phoneCanvasGroup != null)
+        {
+            _phoneCanvasGroup.interactable = false;
+            _phoneCanvasGroup.blocksRaycasts = true;
+        }
+
+        if (_currentState == UIState.DEFAULT &&
+            (DialogueManager.Instance == null || !DialogueManager.Instance.IsDialogueActive))
+        {
+            if (InputManager.Instance != null)
+            {
+                InputManager.Instance.EnableMovementMap();
+                InputManager.Instance.EnablePhone();
+                InputManager.Instance.EnableMenuAction();
+                InputManager.Instance.EnableInteract();
+            }
+
+            if (CanKeepMouseLocked())
+            {
+                LockMouse();
+            }
+        }
     }
 
     private void SetPhoneAppInteraction(bool interactable)

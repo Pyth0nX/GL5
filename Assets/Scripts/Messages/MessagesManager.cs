@@ -38,6 +38,7 @@ public class MessagesManager : MonoBehaviour
     private readonly Dictionary<string, Coroutine> _pendingBackgroundNpcDeliveries =
         new Dictionary<string, Coroutine>(StringComparer.OrdinalIgnoreCase);
     private Coroutine _outsideChatOutcomeCoroutine;
+    private Coroutine _day2Choice5Coroutine;
 
     [SerializeField]
     private Dictionary<Name, List<Message>> _connectMessages = new();
@@ -249,11 +250,24 @@ public class MessagesManager : MonoBehaviour
 
     private void TriggerDay2CommentsChoice5Directly()
     {
+        if (_day2Choice5Coroutine != null)
+        {
+            StopCoroutine(_day2Choice5Coroutine);
+        }
+        _day2Choice5Coroutine = StartCoroutine(TriggerDay2CommentsChoice5NextFrame());
+    }
+
+    private System.Collections.IEnumerator TriggerDay2CommentsChoice5NextFrame()
+    {
+        // Defer one frame so exiting Phone to Default finishes before locking movement/unlocking cursor for Choice 5.
+        yield return null;
+        _day2Choice5Coroutine = null;
+
         Contact jamie = GetContactByName("Jamie");
         NarrativeNode node24 = GetNarrativeNode(24);
         if (jamie == null || node24 == null)
         {
-            return;
+            yield break;
         }
 
         Action openPanel = () =>
@@ -274,7 +288,7 @@ public class MessagesManager : MonoBehaviour
 
             if (_optionsChanger != null)
             {
-                _optionsChanger.SetCurrentNode(node24);
+                _optionsChanger.SetCurrentNode(node24, jamie.Name());
                 _optionsChanger.ActiveDecisionsPanel(true);
             }
         };
@@ -284,6 +298,7 @@ public class MessagesManager : MonoBehaviour
             ? dlgs[0].Content()
             : "I can't believe they actually wrote that in front of everyone...";
 
+        UIManager.Instance?.SetDecisionOverlayBlocking(true);
         bool shown = DialogueManager.Instance != null && DialogueManager.Instance.ShowInnerMonologue(thoughtText, openPanel);
         if (!shown)
         {
@@ -398,13 +413,26 @@ public class MessagesManager : MonoBehaviour
 
         List<Message> active = node.GetActiveDialogues();
         int idx = contact.CurrentMessageIndex();
-        if (active == null || idx < 0 || idx >= active.Count)
+        if (active == null || idx < 0)
         {
             return;
         }
 
-        Message pendingMsg = active[idx];
-        if (pendingMsg == null || pendingMsg.Sender() != Sender.NPC || IsDialogueOverlayLine(pendingMsg))
+        bool canContinueInBackground;
+        if (idx < active.Count)
+        {
+            Message pendingMsg = active[idx];
+            canContinueInBackground = pendingMsg != null &&
+                                      pendingMsg.Sender() == Sender.NPC &&
+                                      !IsDialogueOverlayLine(pendingMsg);
+        }
+        else
+        {
+            canContinueInBackground = !node.HasOptions() ||
+                                      node.ResponseMode() == PhoneResponseMode.DecisionOverlay;
+        }
+
+        if (!canContinueInBackground)
         {
             return;
         }
@@ -453,7 +481,7 @@ public class MessagesManager : MonoBehaviour
 
         List<Message> dialogues = node.GetActiveDialogues();
         int idx = contact.CurrentMessageIndex();
-        if (dialogues == null || idx < 0 || idx >= dialogues.Count)
+        if (dialogues == null || idx < 0)
         {
             yield break;
         }
@@ -479,15 +507,34 @@ public class MessagesManager : MonoBehaviour
             }
         }
 
-        if (addedCount <= 0)
+        bool reachedEnd = idx >= dialogues.Count;
+        bool shouldCompleteNode = reachedEnd && !node.HasOptions();
+        bool shouldHandOffOverlay = reachedEnd && node.HasOptions() && node.ResponseMode() == PhoneResponseMode.DecisionOverlay;
+
+        if (addedCount <= 0 && !shouldCompleteNode && !shouldHandOffOverlay)
         {
             yield break;
         }
 
         contact.SetCurrentMessageIndex(idx);
-        bool hasMore = true;
-        contact.SetHasNewMessages(hasMore);
-        contact.AddUnreadMessages(addedCount);
+        if (shouldCompleteNode)
+        {
+            CompletePhoneNodeInBackground(contact, node);
+        }
+        else if (shouldHandOffOverlay)
+        {
+            contact.SetHasNewMessages(false);
+        }
+        else
+        {
+            contact.SetHasNewMessages(true);
+        }
+
+        if (addedCount > 0)
+        {
+            contact.AddUnreadMessages(addedCount);
+        }
+
         SortContacts();
         _messagesUI?.RefreshContacts();
         NotifyUnreadCountsChanged();
@@ -503,6 +550,74 @@ public class MessagesManager : MonoBehaviour
                 : contact.Name();
             string body = $"{FormatContactNameForNotification(rawSender)}: {firstNpcMsg.Content()}";
             PhoneNotificationController.Instance?.ShowNotification(notificationApp, body);
+        }
+
+        if (shouldCompleteNode && contact.HasNewMessages())
+        {
+            SchedulePendingNpcDeliveryIfLeftChat(contact.Name());
+        }
+    }
+
+    private void CompletePhoneNodeInBackground(Contact contact, NarrativeNode node)
+    {
+        if (contact == null || node == null)
+        {
+            return;
+        }
+
+        contact.SetHasNewMessages(false);
+        node.ApplyEndReputationImpact();
+        PublishNodeEndEvent(node);
+
+        int nextNodeId = node.IsLoop() ? node.GetLoopTargetNodeId() : node.ResolveNextNode();
+        nextNodeId = ResolveEntryRedirects(nextNodeId);
+
+        contact.SetNarrativeNode(nextNodeId);
+        contact.SetCurrentMessageIndex(0);
+
+        if (nextNodeId < 0)
+        {
+            return;
+        }
+
+        NarrativeNode next = GetNarrativeNode(nextNodeId);
+        if (next != null &&
+            (next.GetActiveDialogues().Count > 0 ||
+             (next.HasOptions() && next.ResponseMode() != PhoneResponseMode.DecisionOverlay)))
+        {
+            contact.SetHasNewMessages(true);
+        }
+    }
+
+    public static void PublishNodeEndEvent(NarrativeNode node)
+    {
+        if (node == null || string.IsNullOrEmpty(node.EventOnEnd()) || EventBus.Instance == null)
+        {
+            return;
+        }
+
+        EventBus.Instance.Publish(node.EventOnEnd());
+
+        if (node.EndEventDataType() != EventDataType.NONE)
+        {
+            object val = node.EventDataValue();
+            if (val == null) return;
+
+            switch (node.EndEventDataType())
+            {
+                case EventDataType.INT:
+                    EventBus.Instance.Publish<int>(node.EventOnEnd(), (int)val);
+                    break;
+                case EventDataType.FLOAT:
+                    EventBus.Instance.Publish<float>(node.EventOnEnd(), (float)val);
+                    break;
+                case EventDataType.BOOL:
+                    EventBus.Instance.Publish<bool>(node.EventOnEnd(), (bool)val);
+                    break;
+                case EventDataType.STRING:
+                    EventBus.Instance.Publish<string>(node.EventOnEnd(), (string)val);
+                    break;
+            }
         }
     }
 
@@ -523,17 +638,12 @@ public class MessagesManager : MonoBehaviour
             }
 
             string cName = contact.Name();
-            if (string.Equals(cName, "Mom", StringComparison.OrdinalIgnoreCase) || IsContactBlocked(cName))
+            if (GetChannelForContact(cName) == MessagingChannel.Phone || IsContactBlocked(cName))
             {
                 continue;
             }
 
             int nid = contact.NarrativeNode();
-            if (string.Equals(cName, "Maya", StringComparison.OrdinalIgnoreCase) && nid >= 346 && nid <= 351)
-            {
-                continue;
-            }
-
             if (contact.UnreadMessagesCount() > 0)
             {
                 return true;
@@ -1535,6 +1645,15 @@ public class MessagesManager : MonoBehaviour
     {
         if (string.IsNullOrEmpty(contactName)) return;
 
+        if (_optionsChanger == null)
+        {
+            _optionsChanger = GetComponent<OptionsChanger>();
+        }
+        if (_optionsChanger != null && _optionsChanger.IsDecisionsPanelActive())
+        {
+            return;
+        }
+
         Contact contact = GetContactByName(contactName);
         string resolvedName = contact != null ? contact.Name() : contactName;
 
@@ -1791,18 +1910,30 @@ public class MessagesManager : MonoBehaviour
         }
     }
 
-    public void ResetToInitialState()
+    private void CancelBackgroundCoroutines()
     {
         foreach (Coroutine c in _pendingBackgroundNpcDeliveries.Values)
         {
             if (c != null) StopCoroutine(c);
         }
         _pendingBackgroundNpcDeliveries.Clear();
+
         if (_outsideChatOutcomeCoroutine != null)
         {
             StopCoroutine(_outsideChatOutcomeCoroutine);
             _outsideChatOutcomeCoroutine = null;
         }
+
+        if (_day2Choice5Coroutine != null)
+        {
+            StopCoroutine(_day2Choice5Coroutine);
+            _day2Choice5Coroutine = null;
+        }
+    }
+
+    public void ResetToInitialState()
+    {
+        CancelBackgroundCoroutines();
 
         _currentContact = null;
         _currentMessagingChannel = MessagingChannel.Phone;
@@ -1861,6 +1992,7 @@ public class MessagesManager : MonoBehaviour
 
     public void RestoreContactsSaveData(List<ContactNarrativeSaveData> savedContacts)
     {
+        CancelBackgroundCoroutines();
         _currentContact = null;
         _currentMessagingChannel = MessagingChannel.Phone;
         _contactsMessages.Clear();

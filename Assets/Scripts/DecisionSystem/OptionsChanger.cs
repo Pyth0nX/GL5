@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -32,6 +33,8 @@ public class OptionsChanger : MonoBehaviour
     private Button _option1Button;
     [SerializeField, HideInInspector]
     private Button _option2Button;
+
+    private string _decisionContactName;
 
     private void Awake()
     {
@@ -497,7 +500,23 @@ public class OptionsChanger : MonoBehaviour
             return;
         }
 
-        Contact contact = MessagesManager.Instance != null ? MessagesManager.Instance.GetCurrentContact() : null;
+        Contact contact = null;
+        if (MessagesManager.Instance != null)
+        {
+            if (!string.IsNullOrEmpty(_decisionContactName))
+            {
+                contact = MessagesManager.Instance.GetContactByName(_decisionContactName);
+                if (contact != null && !string.Equals(MessagesManager.Instance.GetCurrentContactName(), contact.Name(), StringComparison.OrdinalIgnoreCase))
+                {
+                    MessagesManager.Instance.SetCurrentContact(contact.Name());
+                }
+            }
+            if (contact == null)
+            {
+                contact = MessagesManager.Instance.GetCurrentContact();
+            }
+        }
+
         if (contact == null)
         {
             Debug.LogWarning("[OptionsChanger] No contact is selected.");
@@ -613,9 +632,22 @@ public class OptionsChanger : MonoBehaviour
         }
     }
 
-    public void SetCurrentNode(NarrativeNode node)
+    public void SetCurrentNode(NarrativeNode node, string contactName = null)
     {
         _currentNode = node;
+        if (node == null)
+        {
+            _decisionContactName = null;
+        }
+        else if (!string.IsNullOrEmpty(contactName))
+        {
+            _decisionContactName = contactName;
+        }
+        else if (MessagesManager.Instance != null)
+        {
+            _decisionContactName = MessagesManager.Instance.GetCurrentContactName();
+        }
+
         if (_currentNode != null && _currentNode.HasOptions())
         {
             UpdateButtonsTexts();
@@ -638,6 +670,8 @@ public class OptionsChanger : MonoBehaviour
             DialogueManager.Instance.SetHasActiveDecision(isActive);
             DialogueManager.Instance.SetChoiceMode(isActive);
         }
+
+        UIManager.Instance?.SetDecisionOverlayBlocking(isActive);
 
         if (isActive && _currentNode != null && _currentNode.HasOptions())
         {

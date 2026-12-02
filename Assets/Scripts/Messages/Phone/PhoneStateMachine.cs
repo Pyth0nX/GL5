@@ -317,6 +317,8 @@ public class PhoneStateMachine : MonoBehaviour
                     optionsChanger.ActiveDecisionsPanel(false);
                 }
 
+                MessagesManager.Instance?.GetMessagesUI()?.StopAnimationQueue();
+
                 // Keep MESSAGING as return state if navigating to GALLERY (Quick Select); otherwise return to IDLE
                 if (nextState != PhoneState.GALLERY)
                 {
