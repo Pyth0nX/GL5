@@ -2,10 +2,6 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Represents an interactive individual thumbnail inside the Gallery grid.
-/// Manages Sprite rendering, aspect ratio/masking, click callbacks, and the hover highlight border.
-/// </summary>
 [RequireComponent(typeof(RectTransform))]
 public class GalleryPhotoItem : MonoBehaviour
 {
@@ -36,9 +32,6 @@ public class GalleryPhotoItem : MonoBehaviour
         EnsureHierarchyAndComponents();
     }
 
-    /// <summary>
-    /// Initializes the thumbnail with photo data and its selection callback.
-    /// </summary>
     public void Initialize(GalleryPhotoData data, Action<GalleryPhotoItem> onClickedCallback, bool fillAndCropCell = true)
     {
         _photoData = data;
@@ -61,10 +54,7 @@ public class GalleryPhotoItem : MonoBehaviour
             _button.onClick.AddListener(HandleClick);
         }
     }
-    
-    /// <summary>
-    /// Synchronizes the hover border style from GalleryManager.
-    /// </summary>
+
     public void ApplyHoverStyle(
         Color borderColor,
         float borderThickness,
@@ -89,9 +79,6 @@ public class GalleryPhotoItem : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Recalculates AspectRatioFitter when GridLayoutGroup changes cell size (Zoom).
-    /// </summary>
     public void RefreshLayoutForCellSize()
     {
         if (_photoImage != null && _photoImage.sprite != null)
@@ -107,7 +94,6 @@ public class GalleryPhotoItem : MonoBehaviour
 
     private void EnsureHierarchyAndComponents()
     {
-        // Ensure a base graphic on the root to receive pointer raycasts reliably
         Image rootBg = GetComponent<Image>();
         if (rootBg == null)
         {
@@ -116,7 +102,6 @@ public class GalleryPhotoItem : MonoBehaviour
         }
         rootBg.raycastTarget = true;
 
-        // Ensure container with RectMask2D so the photo (and hover micro-zoom) does not overflow the cell
         if (_photoViewport == null)
         {
             Transform foundMask = transform.Find("PhotoViewport");
@@ -151,7 +136,6 @@ public class GalleryPhotoItem : MonoBehaviour
         }
         else if (_photoImage == null)
         {
-            // Search child Image (distinct from root and border segments)
             Image[] childImages = GetComponentsInChildren<Image>(true);
             foreach (Image candidate in childImages)
             {
@@ -186,7 +170,6 @@ public class GalleryPhotoItem : MonoBehaviour
                 _button = gameObject.AddComponent<Button>();
             }
             _button.targetGraphic = rootBg;
-            // Disable harsh tint transitions by default when added by code, delegating highlight to the border
             Navigation nav = _button.navigation;
             nav.mode = Navigation.Mode.Automatic;
             _button.navigation = nav;

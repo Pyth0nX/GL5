@@ -15,12 +15,9 @@ public class InputManager : MonoBehaviour
     private InputActionMap _pMovementMap;
     private InputActionMap _pInteractionsMap;
 
-    #region MovementActions
     private InputAction _pMoveAction;
     private InputAction _pLookAction;
-    #endregion
 
-    #region InteractActions
     private InputAction _pPhoneAction;
     private InputAction _pInteractAction;
     private InputAction _pMenuAction;
@@ -28,13 +25,9 @@ public class InputManager : MonoBehaviour
     private InputAction _pLeftClickAction;
     private InputAction _pF9Action;
     private InputAction _pF10Action;
-    #endregion
 
-
-    #region Flags
     private bool _menuWasTapped = false;
     private bool _menuWasHeld = false;
-    #endregion
 
     [Header("Interaction Anti-Bounce")]
     [Tooltip("Seconds after closing a dialogue during which world Interact (E) is suppressed so rapid presses cannot immediately re-open it.")]
@@ -77,9 +70,6 @@ public class InputManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Bind all the actions required to read them
-    /// </summary>
     private void BindActions() 
     {
         if (_playerAsset == null) return;
@@ -124,7 +114,6 @@ public class InputManager : MonoBehaviour
 
     private void LateUpdate()
     {
-        //reset the flags
         _menuWasTapped = false;
         _menuWasHeld = false;
     }
@@ -139,7 +128,6 @@ public class InputManager : MonoBehaviour
         if (_pInteractionsMap != null) _pInteractionsMap.Disable();
     }
 
-    #region Getters
     public Vector2 GetPlayerMovement()
     {
         if (IsTypingInInputField()) return Vector2.zero;
@@ -173,10 +161,6 @@ public class InputManager : MonoBehaviour
         return _menuWasHeld;
     }
 
-    /// <summary>
-    /// Temporarily blocks world Interact queries so closing a dialogue with E does not
-    /// immediately re-trigger the NPC on the same frame or during rapid key presses.
-    /// </summary>
     public void SuppressInteract(float cooldownSeconds = -1f, int minFrames = 2)
     {
         float resolvedCooldown = cooldownSeconds < 0f ? _postDialogueInteractCooldown : cooldownSeconds;
@@ -201,10 +185,6 @@ public class InputManager : MonoBehaviour
         return Time.frameCount <= _suppressInteractUntilFrame || Time.unscaledTime < _suppressInteractUntilTime;
     }
 
-    /// <summary>
-    /// Suppresses dialogue advance and animation skip inputs briefly so one click or key press cannot
-    /// skip multiple lines or leak across UI transitions.
-    /// </summary>
     public void ConsumeDialogueAdvance(float cooldownSeconds = 0.2f, int minFrames = 3)
     {
         _lastDialogueAdvanceConsumedFrame = Time.frameCount;
@@ -242,10 +222,6 @@ public class InputManager : MonoBehaviour
         return true;
     }
 
-    /// <summary>
-    /// Returns true while the player is actively focused/typing inside a TMP_InputField or InputField,
-    /// preventing gameplay shortcuts (E, T, F9, F10) from triggering during message composition.
-    /// </summary>
     public static bool IsTypingInInputField()
     {
         if (EventSystem.current == null)
@@ -269,9 +245,6 @@ public class InputManager : MonoBehaviour
         return legacyInput != null && legacyInput.isFocused;
     }
 
-    /// <summary>
-    /// Raw Interact press check without post-dialogue suppression, used inside active dialogue UI.
-    /// </summary>
     public bool RawInteractWasPressed()
     {
         if (IsTypingInInputField())
@@ -381,9 +354,7 @@ public class InputManager : MonoBehaviour
 
         return _pContinueDialogueAction.WasPressedThisFrame();
     }
-    #endregion
 
-    #region Enablers
     public bool IsMovementMapEnabled => _pMovementMap != null && _pMovementMap.enabled;
 
     public void EnableMovementMap()
@@ -443,9 +414,6 @@ public class InputManager : MonoBehaviour
     {
         _pF10Action?.Enable();
     }
-    #endregion
-
-    #region Disablers
 
     public void DisableMovementMap()
     {
@@ -496,5 +464,4 @@ public class InputManager : MonoBehaviour
     {
         _pF10Action?.Disable();
     }
-    #endregion
 }

@@ -2,9 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// JSON-serializable representation of a 3D coordinate vector for Unity's JsonUtility.
-/// </summary>
 [Serializable]
 public struct SerializableVector3
 {
@@ -42,9 +39,6 @@ public struct SerializableVector3
     }
 }
 
-/// <summary>
-/// Associates a specific contact with its active narrative node and runtime phone conversation state.
-/// </summary>
 [Serializable]
 public class ContactNarrativeSaveData
 {
@@ -73,9 +67,6 @@ public class ContactNarrativeSaveData
     public List<Message> chatHistory = new List<Message>();
 }
 
-/// <summary>
-/// Serializable snapshot of a runtime variable stored inside DecisionDataManager.
-/// </summary>
 [Serializable]
 public struct DecisionVariableSaveData
 {
@@ -85,9 +76,6 @@ public struct DecisionVariableSaveData
     public string description;
 }
 
-/// <summary>
-/// Serializable availability state for an IInteractable object inside a gameplay scene.
-/// </summary>
 [Serializable]
 public struct SceneInteractableSaveData
 {
@@ -96,9 +84,6 @@ public struct SceneInteractableSaveData
     public bool canInteract;
 }
 
-/// <summary>
-/// Lightweight summary of a save slot used to populate Main Menu UI cards without loading gameplay state.
-/// </summary>
 [Serializable]
 public class SaveSlotMetadata
 {
@@ -114,10 +99,6 @@ public class SaveSlotMetadata
     public int completedPlaythroughs;
 }
 
-/// <summary>
-/// Root serializable data model containing slot metadata, player location, reputation,
-/// active objective, and per-contact narrative progression for a single save slot.
-/// </summary>
 [Serializable]
 public class GameSaveData
 {
@@ -215,9 +196,6 @@ public class GameSaveData
     [Tooltip("Canonical traversed scenario edge keys (fromKey->toKey) persisted across playthroughs.")]
     public List<string> discoveredScenarioEdges = new List<string>();
 
-    /// <summary>
-    /// Extracts lightweight metadata for UI display from this save data object.
-    /// </summary>
     public SaveSlotMetadata ToMetadata()
     {
         float resolvedPercent = (this.discoveredScenarioNodes != null && this.discoveredScenarioNodes.Count > 0)

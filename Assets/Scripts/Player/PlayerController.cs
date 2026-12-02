@@ -71,7 +71,7 @@ public class PlayerController : MonoBehaviour
 
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Subscribe("Conversation_Ended", OnConversationEnded);
+            EventBus.Instance.Subscribe(GameEvents.ConversationEnded, OnConversationEnded);
             EventBus.Instance.Subscribe<float>(SettingsManager.EventCameraSensitivityChanged, SetMouseSensitivity);
         }
     }
@@ -85,7 +85,7 @@ public class PlayerController : MonoBehaviour
 
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Unsubscribe("Conversation_Ended", OnConversationEnded);
+            EventBus.Instance.Unsubscribe(GameEvents.ConversationEnded, OnConversationEnded);
             EventBus.Instance.Unsubscribe<float>(SettingsManager.EventCameraSensitivityChanged, SetMouseSensitivity);
         }
     }
@@ -173,9 +173,6 @@ public class PlayerController : MonoBehaviour
         ClearHoveredInteractable();
     }
 
-    /// <summary>
-    /// Immediately halts player velocity and clears any active hover outlines or interaction prompts.
-    /// </summary>
     public void StopMovementImmediately()
     {
         if (_rigidbody != null)
@@ -186,15 +183,10 @@ public class PlayerController : MonoBehaviour
         ClearHoveredInteractable();
     }
 
-    /// <summary>
-    /// Teleports the player to a target position and rotation, immediately resetting velocity,
-    /// rigidbody interpolation state, vertical camera pitch, and syncing physics transforms.
-    /// </summary>
     public void Teleport(Vector3 position, Quaternion rotation)
     {
         StopMovementImmediately();
 
-        // Split spawner orientation into upright horizontal yaw for the capsule and clamped pitch for the camera
         Vector3 euler = rotation.eulerAngles;
         _currentYRotation = euler.y;
         Quaternion bodyRotation = Quaternion.Euler(0f, _currentYRotation, 0f);
@@ -271,9 +263,6 @@ public class PlayerController : MonoBehaviour
         _postTeleportSyncCoroutine = null;
     }
 
-    /// <summary>
-    /// Teleports the player to a target transform's position and rotation.
-    /// </summary>
     public void Teleport(Transform targetTransform)
     {
         if (targetTransform == null) return;
@@ -431,7 +420,6 @@ public class PlayerController : MonoBehaviour
 
     private void CheckInteractableHover()
     {
-        // Safety recovery: if UI returned to DEFAULT mode and no dialogue is open, ensure player state is back to Idle
         if (_playerStateMachine != null && _playerStateMachine.GetCurrentState() == PlayerState.Interacting)
         {
             bool dialogueOpen = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive;
@@ -441,7 +429,6 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        // Don't detect or highlight interactables when the player is not in Idle state
         if (_playerStateMachine != null && _playerStateMachine.GetCurrentState() != PlayerState.Idle)
         {
             ClearHoveredInteractable();
@@ -657,7 +644,6 @@ public class PlayerController : MonoBehaviour
 
             if (hit.collider.isTrigger) continue;
 
-            // Hit an obstacle/wall that is not an interactable; stop ray
             break;
         }
         return null;

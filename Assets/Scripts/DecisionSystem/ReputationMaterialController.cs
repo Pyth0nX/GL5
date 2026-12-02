@@ -3,14 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Scalable reputation-driven material color controller.
-/// Updates any configured Material assets (e.g. M_Stripe) based on the player's Reputation / Safety level:
-/// - Neutral: preserves each material's original color unchanged.
-/// - Safer (High / VeryHigh): progressively warmer and more vivid tones.
-/// - Riskier (Low / VeryLow): progressively colder and darker tones.
-/// Safely restores original material asset colors on destroy/exit Play Mode.
-/// </summary>
 [DisallowMultipleComponent]
 public class ReputationMaterialController : MonoBehaviour
 {
@@ -47,10 +39,10 @@ public class ReputationMaterialController : MonoBehaviour
         [NonSerialized] public Color transitionTargetColor;
     }
 
-    public static readonly Color DefaultVeryLowColor = new Color(0.02f, 0.04f, 0.12f, 1f);  // Frigid, very dark midnight indigo
-    public static readonly Color DefaultLowColor = new Color(0.05f, 0.12f, 0.28f, 1f);      // Colder and darker steel blue
-    public static readonly Color DefaultHighColor = new Color(0.98f, 0.78f, 0.14f, 1f);     // Warm vivid golden-yellow
-    public static readonly Color DefaultVeryHighColor = new Color(1.00f, 0.88f, 0.12f, 1f); // Very warm, vivid sunlit yellow
+    public static readonly Color DefaultVeryLowColor = new Color(0.02f, 0.04f, 0.12f, 1f);
+    public static readonly Color DefaultLowColor = new Color(0.05f, 0.12f, 0.28f, 1f);
+    public static readonly Color DefaultHighColor = new Color(0.98f, 0.78f, 0.14f, 1f);
+    public static readonly Color DefaultVeryHighColor = new Color(1.00f, 0.88f, 0.12f, 1f);
 
     [Header("Target Materials")]
     [Tooltip("Materials driven by Reputation / Safety. Add M_Stripe or any future materials here.")]
@@ -287,8 +279,6 @@ public class ReputationMaterialController : MonoBehaviour
             return neutral;
         }
 
-        // Keep exact Neutral band (between Low and High thresholds, centered at 50) or smoothly ramp outside/within.
-        // At 50 (default Neutral), returns exact Neutral color; below 50 gets colder/darker, above 50 gets warmer/more vivid.
         if (reputationValue == neutralCenter)
         {
             return neutral;
@@ -296,7 +286,7 @@ public class ReputationMaterialController : MonoBehaviour
 
         if (reputationValue < neutralCenter)
         {
-            float lowAnchor = Mathf.Lerp(veryLowMax, lowMax, 0.5f); // ~30
+            float lowAnchor = Mathf.Lerp(veryLowMax, lowMax, 0.5f);
             if (reputationValue >= lowAnchor)
             {
                 float t = Mathf.InverseLerp(neutralCenter, lowAnchor, reputationValue);
@@ -309,7 +299,7 @@ public class ReputationMaterialController : MonoBehaviour
             }
         }
 
-        float highAnchor = Mathf.Lerp(highMin, veryHighMin, 0.5f); // ~70
+        float highAnchor = Mathf.Lerp(highMin, veryHighMin, 0.5f);
         if (reputationValue <= highAnchor)
         {
             float t = Mathf.InverseLerp(neutralCenter, highAnchor, reputationValue);

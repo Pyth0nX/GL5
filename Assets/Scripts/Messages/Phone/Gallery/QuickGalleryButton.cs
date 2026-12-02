@@ -1,10 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Quick access component attached to the Attach / Gallery button inside the Messages conversation view
-/// (MessagesScreen). When pressed, opens Gallery in "Quick Select Mode" automatically linked to the active contact.
-/// </summary>
 [RequireComponent(typeof(Button))]
 public class QuickGalleryButton : MonoBehaviour
 {
@@ -42,10 +38,6 @@ public class QuickGalleryButton : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Opens Gallery in quick select mode for the active contact in the current conversation,
-    /// or triggers an inner thought if the current narrative node does not require a photo.
-    /// </summary>
     public void OnQuickGalleryClicked()
     {
         if (MessagesManager.Instance == null || !MessagesManager.Instance.CanSendPhotoToCurrentContact())

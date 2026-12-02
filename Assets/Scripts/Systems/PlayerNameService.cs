@@ -1,11 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-/// <summary>
-/// Centralized service responsible for storing, validating, and formatting the protagonist's name
-/// across dialogues, phone messages, objectives, UI prompts, and save slot metadata.
-/// Supports both explicit placeholders ({playerName}) and legacy protagonist references ("Luna").
-/// </summary>
 public static class PlayerNameService
 {
     public const string DefaultPlayerName = "Luna";
@@ -18,9 +13,6 @@ public static class PlayerNameService
     private static readonly Regex RichTextTagStripRegex =
         new Regex(@"<[^>]*>", RegexOptions.Compiled);
 
-    /// <summary>
-    /// Returns the currently active protagonist name, falling back to DefaultPlayerName when unset.
-    /// </summary>
     public static string GetActivePlayerName()
     {
         if (GameManager.Instance != null)
@@ -35,38 +27,23 @@ public static class PlayerNameService
         return DefaultPlayerName;
     }
 
-    /// <summary>
-    /// Validates and cleans a user-provided protagonist name.
-    /// Returns DefaultPlayerName if the sanitized input is empty.
-    /// </summary>
     public static string SanitizeName(string rawName)
     {
         string cleaned = CleanRawName(rawName);
         return string.IsNullOrEmpty(cleaned) ? DefaultPlayerName : cleaned;
     }
 
-    /// <summary>
-    /// Attempts to sanitize a user-entered name without applying a default fallback.
-    /// Returns true if at least one valid character remains after sanitization.
-    /// </summary>
     public static bool TryCleanUserInput(string rawName, out string cleanedName)
     {
         cleanedName = CleanRawName(rawName);
         return !string.IsNullOrEmpty(cleanedName);
     }
 
-    /// <summary>
-    /// Formats any player-facing text by replacing {playerName} placeholders and standalone "Luna"
-    /// references with the currently active protagonist name.
-    /// </summary>
     public static string FormatText(string text)
     {
         return FormatText(text, GetActivePlayerName());
     }
 
-    /// <summary>
-    /// Formats any player-facing text using the specified protagonist name.
-    /// </summary>
     public static string FormatText(string text, string playerName)
     {
         if (string.IsNullOrEmpty(text))
@@ -92,9 +69,6 @@ public static class PlayerNameService
         return result;
     }
 
-    /// <summary>
-    /// Resolves the display speaker name for dialogue lines.
-    /// </summary>
     public static string ResolveSpeakerName(string rawSpeaker, Sender sender)
     {
         if (sender == Sender.Player)

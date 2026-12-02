@@ -19,7 +19,7 @@ public struct NodeUpdateRule
 
     [Tooltip("0 = any day. Otherwise this rule only runs on the specified story day.")]
     public int requiredDay;
-    
+
     [Tooltip("The list of contacts and the new narrative nodes they should be set to.")]
     public List<ContactNodeUpdate> contactUpdates;
 }
@@ -38,10 +38,9 @@ public class EventNodeUpdater : MonoBehaviour
             {
                 if (!string.IsNullOrEmpty(rule.triggerEventName))
                 {
-                    // Local copy for the lambda closure
                     var ruleCopy = rule;
                     System.Action action = () => ApplyUpdates(ruleCopy);
-                    
+
                     _subscriptions.Add(new KeyValuePair<string, System.Action>(rule.triggerEventName, action));
                     EventBus.Instance.Subscribe(rule.triggerEventName, action);
                 }
@@ -78,7 +77,7 @@ public class EventNodeUpdater : MonoBehaviour
         }
 
         Debug.Log($"[EventNodeUpdater] Event '{rule.triggerEventName}' triggered on Day {rule.requiredDay}. Evaluating {rule.contactUpdates.Count} contact updates.");
-        
+
         if (MessagesManager.Instance == null)
         {
             Debug.LogError("[EventNodeUpdater] MessagesManager.Instance is null!");

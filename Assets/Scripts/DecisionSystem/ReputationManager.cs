@@ -2,24 +2,16 @@ using System;
 using UnityEngine;
 using UnityEngine.Events;
 
-/// <summary>
-/// Qualitative categories for protagonist Reputation / Safety across five progressive levels
-/// (two negative, one neutral, and two positive).
-/// </summary>
 [Serializable]
 public enum ReputationTier
 {
-    VeryLow = 0,  // Very Low / Critical: severe vulnerability and intense anxiety
-    Low = 1,      // Low / Unsafe: elevated vulnerability in bullying situations
-    Neutral = 2,  // Neutral: balanced intermediate / initial state
-    High = 3,     // High / Safe: supportive environment and growing confidence
-    VeryHigh = 4  // Very High / Secure: strong support network and high confidence
+    VeryLow = 0,
+    Low = 1,
+    Neutral = 2,
+    High = 3,
+    VeryHigh = 4
 }
 
-/// <summary>
-/// Operations applicable to the Reputation / Safety metric from narrative nodes and decisions.
-/// None = 0 ensures full backwards compatibility with existing JSON files.
-/// </summary>
 [Serializable]
 public enum ReputationOperation
 {
@@ -29,16 +21,10 @@ public enum ReputationOperation
     Set = 3
 }
 
-/// <summary>
-/// Global manager for the protagonist's "Reputation / Safety" metric.
-/// Automatically synchronizes its state with DecisionDataManager and EventBus,
-/// and raises C# events and UnityEvents to decouple UI, post-processing, and world systems.
-/// </summary>
 public class ReputationManager : MonoBehaviour
 {
     public const string DefaultDecisionVariableName = "Reputation";
 
-    // Standard events published on EventBus
     public const string EventReputationChanged = "Reputation_Changed";
     public const string EventTierChanged = "Reputation_Tier_Changed";
     public const string EventTierVeryLow = "Reputation_Tier_VeryLow";
@@ -119,26 +105,12 @@ public class ReputationManager : MonoBehaviour
     [Tooltip("Fired only when the player crosses into a new tier (VeryLow, Low, Neutral, High, VeryHigh).")]
     [SerializeField] private UnityEvent<ReputationTier> _onReputationTierChangedEvent = new UnityEvent<ReputationTier>();
 
-    #region C# Events
-    /// <summary>
-    /// C# event invoked whenever the numeric Reputation / Safety value changes.
-    /// Parameter: new current value.
-    /// </summary>
     public event Action<int> OnReputationChanged;
 
-    /// <summary>
-    /// Detailed C# event invoked when the value changes.
-    /// Parameters: (previousValue, newValue).
-    /// </summary>
     public event Action<int, int> OnReputationUpdated;
 
-    /// <summary>
-    /// C# event invoked when the categorical tier changes (VeryLow, Low, Neutral, High, VeryHigh).
-    /// </summary>
     public event Action<ReputationTier> OnReputationTierChanged;
-    #endregion
 
-    #region Properties
     public int CurrentReputation => _currentReputation;
     public int MinReputation => _minReputation;
     public int MaxReputation => _maxReputation;
@@ -149,9 +121,6 @@ public class ReputationManager : MonoBehaviour
     public int VeryHighTierMinThreshold => _veryHighTierMinThreshold;
     public ReputationTier CurrentTier => _currentTier;
 
-    /// <summary>
-    /// Normalized value in the [0, 1] range, useful for Sliders or Image.fillAmount in UI.
-    /// </summary>
     public float NormalizedReputation
     {
         get
@@ -160,7 +129,6 @@ public class ReputationManager : MonoBehaviour
             return Mathf.InverseLerp(_minReputation, _maxReputation, _currentReputation);
         }
     }
-    #endregion
 
     private void Awake()
     {
@@ -185,7 +153,6 @@ public class ReputationManager : MonoBehaviour
 
     private void Start()
     {
-        // Emit initial state to UI and visual listeners subscribed via Inspector
         _onReputationChangedEvent?.Invoke(_currentReputation);
         _onReputationNormalizedChangedEvent?.Invoke(NormalizedReputation);
         _onReputationTierChangedEvent?.Invoke(_currentTier);
@@ -222,9 +189,6 @@ public class ReputationManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Evaluates which categorical tier (VeryLow, Low, Neutral, High, VeryHigh) a given numerical value belongs to.
-    /// </summary>
     public ReputationTier EvaluateTierForValue(int value)
     {
         if (value <= _veryLowTierMaxThreshold)
@@ -246,9 +210,6 @@ public class ReputationManager : MonoBehaviour
         return ReputationTier.Neutral;
     }
 
-    /// <summary>
-    /// Applies a narrative operation (Add, Subtract, Set) to the current reputation.
-    /// </summary>
     public void ApplyOperation(ReputationOperation operation, int amount)
     {
         switch (operation)
@@ -267,25 +228,16 @@ public class ReputationManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Adds (or subtracts if negative) the specified amount to/from the current Reputation / Safety.
-    /// </summary>
     public void AddReputation(int delta)
     {
         SetReputation(_currentReputation + delta);
     }
 
-    /// <summary>
-    /// Subtracts the specified amount from the current Reputation / Safety.
-    /// </summary>
     public void SubtractReputation(int amount)
     {
         SetReputation(_currentReputation - amount);
     }
 
-    /// <summary>
-    /// Sets the Reputation / Safety to an exact value within [Min, Max] bounds.
-    /// </summary>
     public void SetReputation(int newValue)
     {
         int clampedValue = Mathf.Clamp(newValue, _minReputation, _maxReputation);
@@ -304,22 +256,18 @@ public class ReputationManager : MonoBehaviour
 
         Debug.Log($"[ReputationManager] Reputation/Safety updated: {previousValue} -> {_currentReputation} (Tier: {_currentTier})");
 
-        // 1. Notify C# code subscribers
         OnReputationChanged?.Invoke(_currentReputation);
         OnReputationUpdated?.Invoke(previousValue, _currentReputation);
 
-        // 2. Notify serialized UnityEvents (UI / Inspector)
         _onReputationChangedEvent?.Invoke(_currentReputation);
         _onReputationNormalizedChangedEvent?.Invoke(NormalizedReputation);
 
-        // 3. Publish to project global EventBus
         if (EventBus.Instance != null)
         {
             EventBus.Instance.Publish(EventReputationChanged);
             EventBus.Instance.Publish<int>(EventReputationChanged, _currentReputation);
         }
 
-        // 4. If a categorical threshold was crossed, fire tier change events
         if (_currentTier != previousTier)
         {
             Debug.Log($"[ReputationManager] Safety tier changed: {previousTier} -> {_currentTier}");
@@ -329,18 +277,12 @@ public class ReputationManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Resets Reputation / Safety to its configured initial value (e.g. when returning to Main Menu).
-    /// </summary>
     public void ResetReputation()
     {
         SetReputation(_initialReputation);
         SyncDecisionVariable();
     }
 
-    /// <summary>
-    /// Restores Reputation / Safety from a saved game and refreshes all UI and DecisionDataManager listeners.
-    /// </summary>
     public void RestoreReputation(int savedValue)
     {
         int clampedValue = Mathf.Clamp(savedValue, _minReputation, _maxReputation);
@@ -406,7 +348,6 @@ public class ReputationManager : MonoBehaviour
         }
     }
 
-    #region Inspector Debug Helpers
     [ContextMenu("Debug: +10 Reputation")]
     private void DebugAddTen() => AddReputation(10);
 
@@ -430,5 +371,4 @@ public class ReputationManager : MonoBehaviour
 
     [ContextMenu("Debug: Reset Reputation")]
     private void DebugReset() => ResetReputation();
-    #endregion
 }

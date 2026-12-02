@@ -18,10 +18,6 @@ public class GameManager : MonoBehaviour
         _hasEnteredHomeFirstTime = hasEntered;
     }
 
-    /// <summary>
-    /// Activates the ScenarioSystem Canvas when reaching the end of the game.
-    /// Delegates to UIManager if available, or looks up an existing ScenarioSystemUI in the scene.
-    /// </summary>
     public void ShowScenarioSystem()
     {
         if (UIManager.Instance != null)
@@ -95,17 +91,11 @@ public class GameManager : MonoBehaviour
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
-    /// <summary>
-    /// Returns the player name.
-    /// </summary>
     public string GetPlayerName()
     {
         return string.IsNullOrWhiteSpace(_playerName) ? PlayerNameService.DefaultPlayerName : _playerName;
     }
 
-    /// <summary>
-    /// Sets the player name if different from the current value.
-    /// </summary>
     public void SetPlayerName(string name)
     {
         string sanitized = PlayerNameService.SanitizeName(name);
@@ -134,9 +124,6 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Coordinates music, UI state, and Day 1 / Debug start initialization when a scene finishes loading.
-    /// </summary>
     public void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (scene.name.Equals("MainMenu", System.StringComparison.OrdinalIgnoreCase))
@@ -211,7 +198,7 @@ public class GameManager : MonoBehaviour
         yield return null;
         if (DayManager.Instance != null)
         {
-            EventBus.Instance.Publish("NextDay");
+            EventBus.Instance.Publish(GameEvents.NextDay);
         }
         else
         {

@@ -39,11 +39,9 @@ public class ObjectivesUI : MonoBehaviour
     {
         EnsureLayoutReferences();
 
-        // Subscribe to the objectives manager event
         if (ObjectivesManager.Instance != null)
         {
             ObjectivesManager.Instance.OnObjectiveUpdated += UpdateUI;
-            // Manually update UI once to ensure it doesn't say "New Text"
             UpdateUI(ObjectivesManager.Instance.GetCurrentObjective(), ObjectivesManager.Instance.GetCurrentProgress());
         }
         else
@@ -54,7 +52,6 @@ public class ObjectivesUI : MonoBehaviour
 
     private void OnDestroy()
     {
-        // Always unsubscribe to prevent memory leaks
         if (ObjectivesManager.Instance != null)
         {
             ObjectivesManager.Instance.OnObjectiveUpdated -= UpdateUI;
@@ -121,7 +118,6 @@ public class ObjectivesUI : MonoBehaviour
             return;
         }
 
-        // Ensure the panel is visible if we have an active objective
         if (_panel != null && !_panel.activeSelf)
         {
             _panel.SetActive(true);
@@ -129,7 +125,6 @@ public class ObjectivesUI : MonoBehaviour
 
         string description = PlayerNameService.FormatText(currentObj.Description());
 
-        // If the target count is greater than 1, we show a progress counter like (1/3)
         if (_objectiveText != null)
         {
             _objectiveText.text = currentObj.TargetCount() > 1

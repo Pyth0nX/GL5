@@ -4,11 +4,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-/// <summary>
-/// Modal dialog that prompts the player to choose the protagonist's name when starting a New Game
-/// on an empty save slot. Supports either Inspector-assigned UI references or automatic runtime
-/// UI construction matching the active menu typography and sprite styling.
-/// </summary>
 public class NewGameNameModalUI : MonoBehaviour
 {
     [Header("Optional Manual UI References")]
@@ -74,9 +69,6 @@ public class NewGameNameModalUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Opens the character-name prompt for the specified save slot.
-    /// </summary>
     public void Open(int slotIndex, Action<int, string> onConfirmed, Action onCancelled = null)
     {
         EnsureBuilt();
@@ -110,9 +102,6 @@ public class NewGameNameModalUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Closes the modal without starting a new game.
-    /// </summary>
     public void Close()
     {
         if (_modalRoot != null)
@@ -250,7 +239,6 @@ public class NewGameNameModalUI : MonoBehaviour
         TMP_FontAsset sharedFont = ResolveMenuFont(transform) ?? ResolveMenuFont(parentTransform);
         Sprite roundedSprite = ResolveRoundedSprite(transform) ?? ResolveRoundedSprite(parentTransform);
 
-        // Full-screen overlay canvas and backdrop matching SettingsPanel / DebugPanel
         GameObject backdropGO = new GameObject(
             "NewGameNameModal",
             typeof(RectTransform),
@@ -275,7 +263,6 @@ public class NewGameNameModalUI : MonoBehaviour
         backdropImg.color = BackdropColor;
         backdropImg.raycastTarget = true;
 
-        // Centered charcoal dialog panel matching SettingsPanel and DebugPanel
         GameObject cardGO = new GameObject("DialogPanel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(UnityEngine.UI.Outline), typeof(VerticalLayoutGroup));
         cardGO.layer = backdropGO.layer;
         cardGO.transform.SetParent(backdropGO.transform, false);
@@ -313,7 +300,6 @@ public class NewGameNameModalUI : MonoBehaviour
         _validationText = CreateLabel("ValidationText", cardGO.transform, string.Empty, 17f, FontStyles.Normal, ValidationColor, sharedFont, 24f);
         _validationText.gameObject.SetActive(false);
 
-        // Action button row matching SettingsPanel / DebugPanel contrast hierarchy
         GameObject buttonRowGO = new GameObject("ButtonsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
         buttonRowGO.layer = cardGO.layer;
         buttonRowGO.transform.SetParent(cardGO.transform, false);

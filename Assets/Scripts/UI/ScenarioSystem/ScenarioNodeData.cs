@@ -2,10 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Tracks whether a node or transition was taken in the current playthrough,
-/// discovered in a previous playthrough within the same save slot, or remains undiscovered.
-/// </summary>
 public enum ScenarioNodeVisitState
 {
     Undiscovered = 0,
@@ -13,10 +9,6 @@ public enum ScenarioNodeVisitState
     CurrentRun = 2
 }
 
-/// <summary>
-/// Inspector-configurable override allowing designers to toggle whether a specific NarrativeNode appears
-/// in the endgame ScenarioSystem summary screen and optionally customize its title, annotation, sprites, or XY position.
-/// </summary>
 [Serializable]
 public class ScenarioNodeOverride
 {
@@ -49,9 +41,6 @@ public class ScenarioNodeOverride
     public Vector2 customGraphPosition;
 }
 
-/// <summary>
-/// Runtime view-model for a single node box inside the ScenarioSystem XY flowchart.
-/// </summary>
 [Serializable]
 public class ScenarioOptionNodeData
 {
@@ -78,10 +67,6 @@ public class ScenarioOptionNodeData
         visitState == ScenarioNodeVisitState.PreviousRun ||
         isTaken;
 
-    /// <summary>
-    /// Returns the text to display inside the node box according to whether the player discovered this decision.
-    /// Undiscovered nodes always display "???".
-    /// </summary>
     public string GetDisplayLabel()
     {
         if (!IsDiscovered)
@@ -92,10 +77,6 @@ public class ScenarioOptionNodeData
         return string.IsNullOrWhiteSpace(revealedLabel) ? "Decision\nMade" : revealedLabel;
     }
 
-    /// <summary>
-    /// Returns the detailed description shown inside the 70% node inspection screen.
-    /// Undiscovered nodes always display "???".
-    /// </summary>
     public string GetDisplayAnnotation()
     {
         if (!IsDiscovered)
@@ -109,9 +90,6 @@ public class ScenarioOptionNodeData
     }
 }
 
-/// <summary>
-/// Directed edge between two scenario nodes inside the XY flowchart.
-/// </summary>
 [Serializable]
 public class ScenarioEdgeData
 {
@@ -121,9 +99,6 @@ public class ScenarioEdgeData
     public bool isEndingConnection;
 }
 
-/// <summary>
-/// Represents a vertical stage column in the ScenarioSystem decision tree flowchart.
-/// </summary>
 [Serializable]
 public class ScenarioColumnData
 {
@@ -138,9 +113,6 @@ public class ScenarioColumnData
     public List<ScenarioOptionNodeData> nodes = new List<ScenarioOptionNodeData>();
 }
 
-/// <summary>
-/// Complete data model populated by ScenarioDataCollector to render the ScenarioSystem flowchart.
-/// </summary>
 public class ScenarioTreeModel
 {
     public ScenarioColumnData rootColumn;
@@ -158,10 +130,6 @@ public class ScenarioTreeModel
     public int totalDiscoverableNodeCount = 0;
 }
 
-/// <summary>
-/// Reads narrative state non-destructively from DayManager, DecisionDataManager, ReputationManager, and MessagesManager
-/// to build the complete ScenarioTreeModel for the endgame summary screen.
-/// </summary>
 public static class ScenarioDataCollector
 {
     private struct CampaignDecisionSpec
@@ -183,7 +151,6 @@ public static class ScenarioDataCollector
         public bool dependsOnChoice7NonSafe;
     }
 
-    // Canonical mapping of the 13 campaign decision nodes across the 5 days
     private static readonly CampaignDecisionSpec[] CampaignSpecs = new CampaignDecisionSpec[]
     {
         new CampaignDecisionSpec
@@ -398,9 +365,6 @@ public static class ScenarioDataCollector
     public static string MakeEndingNodeKey(int endingNodeId) => $"E{endingNodeId}";
     public static string MakeEdgeKey(string fromKey, string toKey) => $"{fromKey}->{toKey}";
 
-    /// <summary>
-    /// Returns true if the specified NarrativeNode ID is one of the 13 canonical campaign decision nodes.
-    /// </summary>
     public static bool IsCanonicalDecisionNodeId(int nodeId)
     {
         for (int i = 0; i < CampaignSpecs.Length; i++)
@@ -429,7 +393,7 @@ public static class ScenarioDataCollector
             return false;
         }
 
-        // Defensive guard: conversational TwoOptions / FreeText glue nodes must never spawn generic "Decision #N" columns.
+        // Skip conversational glue nodes so they never spawn generic "Decision #N" columns.
         if (node.ResponseMode() != PhoneResponseMode.DecisionOverlay)
         {
             ScenarioOverridePair extraOverride = GetNodeLevelOverride(nodeId, node, overrideMap);
@@ -442,9 +406,6 @@ public static class ScenarioDataCollector
         return true;
     }
 
-    /// <summary>
-    /// Returns true if the specified NarrativeNode ID is one of the canonical campaign ending nodes.
-    /// </summary>
     public static bool IsCanonicalEndingNodeId(int nodeId)
     {
         for (int i = 0; i < CanonicalEndings.Length; i++)
@@ -483,9 +444,6 @@ public static class ScenarioDataCollector
         return ids;
     }
 
-    /// <summary>
-    /// Returns the ordered canonical (nodeId, stageTitle) list shared with ScenarioSituationImageCatalog.
-    /// </summary>
     public static List<(int nodeId, string title)> GetDefaultSituationCatalogEntries()
     {
         var entries = new List<(int nodeId, string title)>(1 + CampaignSpecs.Length + CanonicalEndings.Length)
@@ -506,10 +464,6 @@ public static class ScenarioDataCollector
         return entries;
     }
 
-    /// <summary>
-    /// Counts the total discoverable narrative option nodes + canonical endings across the campaign.
-    /// Automatically scales when designers add extra decision nodes or custom options in narrativeNodes.json.
-    /// </summary>
     public static int GetTotalDiscoverableNodeCount(IReadOnlyDictionary<int, NarrativeNode> allNodes = null)
     {
         if (allNodes == null && MessagesManager.Instance != null)
@@ -578,9 +532,6 @@ public static class ScenarioDataCollector
         return Mathf.Max(1, total);
     }
 
-    /// <summary>
-    /// Computes the percentage (0..100) of scenario decision & ending nodes discovered from canonical node keys.
-    /// </summary>
     public static float ComputeDiscoveryPercentage(
         IEnumerable<string> discoveredKeys,
         IReadOnlyDictionary<int, NarrativeNode> allNodes = null)
@@ -608,9 +559,6 @@ public static class ScenarioDataCollector
         return Mathf.Clamp((uniqueDiscoverables.Count / (float)total) * 100f, 0f, 100f);
     }
 
-    /// <summary>
-    /// Fallback calculation for legacy save files that predate discoveredScenarioNodes.
-    /// </summary>
     public static float ComputeLegacyDiscoveryPercentage(List<DecisionVariableSaveData> decisionVariables)
     {
         if (decisionVariables == null || decisionVariables.Count == 0)
@@ -708,9 +656,6 @@ public static class ScenarioDataCollector
         return false;
     }
 
-    /// <summary>
-    /// Collects all canonical node keys and consecutive transition edge keys from the active playthrough.
-    /// </summary>
     public static void CollectCurrentRunKeys(out HashSet<string> nodeKeys, out HashSet<string> edgeKeys)
     {
         nodeKeys = new HashSet<string>(StringComparer.Ordinal);
@@ -781,10 +726,6 @@ public static class ScenarioDataCollector
         }
     }
 
-    /// <summary>
-    /// Builds the complete ScenarioTreeModel by inspecting the current playthrough and merging it with
-    /// previous playthrough discoveries stored in SaveManager so taken/previous/undiscovered paths are distinct.
-    /// </summary>
     public static ScenarioTreeModel CollectTreeModel(
         List<ScenarioNodeOverride> inspectorOverrides = null,
         IReadOnlyCollection<string> previousDiscoveredNodes = null,
@@ -808,7 +749,6 @@ public static class ScenarioDataCollector
             ? new HashSet<string>(previousDiscoveredEdges, StringComparer.Ordinal)
             : new HashSet<string>(StringComparer.Ordinal);
 
-        // 1. Read final Reputation and Risk Score
         if (ReputationManager.Instance != null)
         {
             model.finalReputation = ReputationManager.Instance.CurrentReputation;
@@ -819,7 +759,6 @@ public static class ScenarioDataCollector
             model.narrativeRiskScore = DayManager.Instance.NarrativeRiskScore;
         }
 
-        // Build lookup dictionary for Inspector overrides
         Dictionary<int, ScenarioNodeOverride> overrideMap = new Dictionary<int, ScenarioNodeOverride>();
         if (inspectorOverrides != null)
         {
@@ -843,7 +782,6 @@ public static class ScenarioDataCollector
         bool isConnectDownloaded = IsConnectAppDownloaded();
         bool rootWasInPreviousRun = prevNodeSet.Contains(RootNodeKey);
 
-        // 2. Root node ("Luna joins Connect") appears when Connect was downloaded in this or an earlier run
         if (isConnectDownloaded || rootWasInPreviousRun)
         {
             ScenarioNodeVisitState rootVisit = isConnectDownloaded
@@ -902,7 +840,6 @@ public static class ScenarioDataCollector
             model.rootColumn = null;
         }
 
-        // 3. Determine whether Choice 7 (Node 36) was Safe, which skips Choice 8 (Node 40)
         int choice7SelectedIndex = ResolveSelectedOptionIndex(CampaignSpecs[6], allNodes);
         bool choice7WasTaken = (choice7SelectedIndex >= 0);
         bool choice7WasSafe = choice7WasTaken && (choice7SelectedIndex == 0);
@@ -911,7 +848,6 @@ public static class ScenarioDataCollector
         HashSet<int> handledNodeIds = new HashSet<int>();
         int nextColumnIndex = model.rootColumn != null ? 1 : 0;
 
-        // 4. Populate canonical campaign decision columns (Nodes 0..67)
         for (int i = 0; i < CampaignSpecs.Length; i++)
         {
             CampaignDecisionSpec spec = CampaignSpecs[i];
@@ -946,7 +882,6 @@ public static class ScenarioDataCollector
             int optionCount = (rawOptions != null && rawOptions.Length > 0) ? rawOptions.Length : 3;
             bool colHasPrevDiscovery = HasAnyOptionInSet(spec.nodeId, optionCount, prevNodeSet);
 
-            // In-game preview (before completion): display decisions taken so far or discovered in earlier playthroughs
             if (selectedOptionIndex < 0 && !colHasPrevDiscovery)
             {
                 continue;
@@ -987,7 +922,6 @@ public static class ScenarioDataCollector
                     model.hasPreviousRunHistory = true;
                 }
 
-                // If Choice 7 was Safe in this run, Choice 8 was skipped; only show options previously discovered
                 if (spec.dependsOnChoice7NonSafe &&
                     choice7WasSafe &&
                     visitState == ScenarioNodeVisitState.Undiscovered)
@@ -1029,7 +963,6 @@ public static class ScenarioDataCollector
             }
         }
 
-        // 5. Extra designer-defined decision nodes (_hasOptions == true and _showInScenarioTree == true)
         handledNodeIds.Add(ConnectIntroSkipNodeId);
         for (int e = 0; e < CanonicalEndings.Length; e++)
         {
@@ -1158,7 +1091,6 @@ public static class ScenarioDataCollector
         }
         nextColumnIndex = seqColIndex;
 
-        // 6. Special Ending Section: ONLY display endings that have been reached (CurrentRun or PreviousRun).
         // Never display unreached endings or reveal how many total endings exist!
         int reachedEndingId = isCampaignCompleted ? ResolveReachedEndingNodeId(allNodes) : -1;
         model.reachedEndingNodeId = reachedEndingId;
@@ -1182,7 +1114,6 @@ public static class ScenarioDataCollector
             bool isCurrentEnding = isCampaignCompleted && (reachedEndingId == spec.id);
             bool isPreviousEnding = !isCurrentEnding && prevNodeSet.Contains(endingKey);
 
-            // Never expose unreached endings or the total ending count
             if (!isCurrentEnding && !isPreviousEnding)
             {
                 continue;
@@ -1210,7 +1141,6 @@ public static class ScenarioDataCollector
             model.endingColumn = null;
         }
 
-        // 7. Build explicit directed edges across playthroughs & compute slot discovery metrics
         BuildModelEdges(model, prevEdgeSet);
 
         HashSet<string> combinedDiscovered = new HashSet<string>(prevNodeSet, StringComparer.Ordinal);
@@ -1300,7 +1230,6 @@ public static class ScenarioDataCollector
             model.edges.Add(edge);
         }
 
-        // A. Connect current-run spine (including reached ending if completed)
         List<ScenarioOptionNodeData> currentRunSpine = new List<ScenarioOptionNodeData>();
         for (int c = 0; c < storyCols.Count; c++)
         {
@@ -1328,7 +1257,6 @@ public static class ScenarioDataCollector
                 currentRunSpine[i + 1].isEndingNode);
         }
 
-        // B. Restore exact traversed edges from previous playthroughs in this save slot
         if (prevEdgeSet != null && prevEdgeSet.Count > 0)
         {
             foreach (string rawEdge in prevEdgeSet)
@@ -1346,7 +1274,6 @@ public static class ScenarioDataCollector
             }
         }
 
-        // C. Connect undiscovered ("???") sibling options cleanly from adjacent column's active or previously-taken node
         for (int c = 0; c + 1 < storyCols.Count; c++)
         {
             ScenarioOptionNodeData parentSource =
@@ -1368,13 +1295,11 @@ public static class ScenarioDataCollector
                 else if (target.visitState == ScenarioNodeVisitState.PreviousRun &&
                          !HasIncomingEdge(target.nodeKey, model.edges))
                 {
-                    // Legacy save fallback if edge list was not yet recorded
                     RegisterEdge(parentSource.nodeKey, target.nodeKey, ScenarioNodeVisitState.PreviousRun, false);
                 }
             }
         }
 
-        // D. Ensure any previous ending without explicit saved edge links from the last story column's previous/current node
         if (model.endingColumn != null && storyCols.Count > 0)
         {
             List<ScenarioOptionNodeData> lastStoryNodes = storyCols[storyCols.Count - 1].nodes;
@@ -1561,30 +1486,23 @@ public static class ScenarioDataCollector
         return true;
     }
 
-    /// <summary>
-    /// Checks whether Luna has downloaded the Connect application from the App Store.
-    /// </summary>
     public static bool IsConnectAppDownloaded()
     {
-        // 1. Check UIManager live state
         if (UIManager.Instance != null && UIManager.Instance.IsConnectInstalled)
         {
             return true;
         }
 
-        // 2. If the campaign ending is reached, Connect was definitely downloaded
         if (IsCampaignCompleted())
         {
             return true;
         }
 
-        // 3. If the game has progressed past Day 1 (Day 2..5), Connect has already been downloaded
         if (DayManager.Instance != null && DayManager.Instance.GetCurrentDay() >= 2)
         {
             return true;
         }
 
-        // 4. If Choice 1 (Connect profile) or later choice has been made, Connect was downloaded
         if (DayManager.Instance != null && DayManager.Instance.TryGetRecordedChoice(1, out _))
         {
             return true;
@@ -1602,14 +1520,12 @@ public static class ScenarioDataCollector
 
     private static bool TryGetExplicitEndingNodeId(out int endingNodeId)
     {
-        // 1. Check DayManager last resolved ending node
         if (DayManager.Instance != null && IsCanonicalEndingNodeId(DayManager.Instance.LastResolvedEndingNode))
         {
             endingNodeId = DayManager.Instance.LastResolvedEndingNode;
             return true;
         }
 
-        // 2. Check DecisionDataManager for saved ending node
         if (DecisionDataManager.Instance != null &&
             DecisionDataManager.Instance.TryGetIntVariable("Scenario_EndingNode", out int savedEnding) &&
             IsCanonicalEndingNodeId(savedEnding))
@@ -1618,7 +1534,6 @@ public static class ScenarioDataCollector
             return true;
         }
 
-        // 3. Check MessagesManager current contact (Riley completed campaign)
         if (MessagesManager.Instance != null)
         {
             Contact riley = MessagesManager.Instance.GetContactByName("Riley");
@@ -1633,9 +1548,6 @@ public static class ScenarioDataCollector
         return false;
     }
 
-    /// <summary>
-    /// Checks whether the campaign ending sequence has been reached and resolved.
-    /// </summary>
     public static bool IsCampaignCompleted()
     {
         return TryGetExplicitEndingNodeId(out _);
@@ -1645,7 +1557,6 @@ public static class ScenarioDataCollector
         CampaignDecisionSpec spec,
         IReadOnlyDictionary<int, NarrativeNode> allNodes)
     {
-        // 1. Check DecisionDataManager for explicit node selection recorded by OptionsChanger
         if (DecisionDataManager.Instance != null &&
             DecisionDataManager.Instance.TryGetIntVariable($"Scenario_Node_{spec.nodeId}", out int recordedOption) &&
             recordedOption >= 0)
@@ -1653,7 +1564,6 @@ public static class ScenarioDataCollector
             return recordedOption;
         }
 
-        // 2. Check DayManager's recorded choice route (from EventBus ChoiceX_Safe/Neutral/Risky or saved Scenario_Choice_X)
         if (DayManager.Instance != null &&
             DayManager.Instance.TryGetRecordedChoice(spec.choiceNumber, out DayManager.TestRoute route))
         {
@@ -1666,7 +1576,6 @@ public static class ScenarioDataCollector
             };
         }
 
-        // 3. Inspect contact's current narrative node & chat history in MessagesManager
         if (MessagesManager.Instance != null)
         {
             Contact contact = MessagesManager.Instance.GetContactByName(spec.contactName);
@@ -1687,7 +1596,6 @@ public static class ScenarioDataCollector
             }
         }
 
-        // If the decision has not been taken yet by the player, return -1 (not taken)
         return -1;
     }
 
@@ -1745,7 +1653,6 @@ public static class ScenarioDataCollector
             return explicitEnding;
         }
 
-        // Fallback: compute from DayManager risk score (or Reputation)
         if (DayManager.Instance != null)
         {
             int modifier = 0;
@@ -1793,7 +1700,6 @@ public static class ScenarioDataCollector
             return rawOption.GetScenarioLabel();
         }
 
-        // If the decision has an unconventional number of options (e.g. 2 instead of 3), use the option's text
         if (totalOptions != 3 && rawOption != null && !string.IsNullOrWhiteSpace(rawOption.text))
         {
             return FormatShortOptionText(rawOption.text);
@@ -1825,7 +1731,6 @@ public static class ScenarioDataCollector
             return nodeLevelAnnotationOverride;
         }
 
-        // If the decision has an unconventional number of options (e.g. 2 instead of 3), use the option's text directly
         if (totalOptions != 3 && rawOption != null && !string.IsNullOrWhiteSpace(rawOption.text))
         {
             return rawOption.text;

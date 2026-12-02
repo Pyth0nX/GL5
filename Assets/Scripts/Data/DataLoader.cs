@@ -1,21 +1,15 @@
-using NUnit.Framework;
 using UnityEngine;
 using System.Collections.Generic;
 using System.IO;
 
 public class DataLoader
 {
-    /// <summary>
-    /// Load the complete list of contacts from a JSON file.
-    /// </summary>
     public static List<Contact> LoadContacts(string fileName)
     {
         string path = Path.Combine(Application.streamingAssetsPath, fileName);
 
-        // Check if the file exists before attempting to read it
         if (!File.Exists(path))
         {
-            // Returns an empty list if the file does not exist
             return new List<Contact>();
         }
 
@@ -30,10 +24,8 @@ public class DataLoader
     {
         string path = Path.Combine(Application.streamingAssetsPath, fileName);
 
-        // Check if the file exists before attempting to read it
         if (!File.Exists(path))
         {
-            // Returns an empty list if the file does not exist
             return new List<ContactPhoneMessages>();
         }
 
@@ -46,10 +38,8 @@ public class DataLoader
     {
         string path = Path.Combine(Application.streamingAssetsPath, fileName);
 
-        // Check if the file exists before attempting to read it
         if (!File.Exists(path))
         {
-            // Returns an empty list if the file does not exist
             return new List<NarrativeNode>();
         }
 
@@ -63,10 +53,6 @@ public class DataLoader
         return nodes;
     }
 
-    /// <summary>
-    /// Automatically links narrative Choice*_Safe and Choice*_Risky options with ReputationManager
-    /// when no explicit reputationOperation was serialized in JSON, avoiding double-counting.
-    /// </summary>
     private static void EnsureChoiceReputationLinks(List<NarrativeNode> nodes)
     {
         if (nodes == null) return;

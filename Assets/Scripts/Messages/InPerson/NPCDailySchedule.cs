@@ -3,11 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Updates an NPC's local position, rotation, and active state based on the current story day
-/// so classmates move around the classroom/school from day to day while never overlapping
-/// the protagonist's desk or another classmate.
-/// </summary>
 [DisallowMultipleComponent]
 public class NPCDailySchedule : MonoBehaviour
 {
@@ -20,22 +15,20 @@ public class NPCDailySchedule : MonoBehaviour
         public bool isActive;
     }
 
-    // Front-center desk in the classroom belongs to the protagonist (LunaDesk / ClassDesk)
     private static readonly Vector3 ProtagonistDeskLocalPos = new Vector3(0.83f, 0f, -34.39f);
     private static readonly Vector3 ProtagonistDeskCenterLocalPos = new Vector3(-1.88f, 0f, -34.47f);
     private const float ProtagonistDeskExpandXZ = 2.2f;
     private const float StudentDeskExpandXZ = 0.7f;
     private const float SiblingWorldClearanceXZ = 1.8f;
 
-    // Verified classroom student seat spots inside NPC parent bounds.
     // ProtagonistDeskLocalPos (0.83, 0, -34.39) is intentionally excluded.
     private static readonly Vector3[] SafeClassroomSpots =
     {
-        new Vector3(7.83f, 0f, -34.39f),  // Front right
-        new Vector3(-6.11f, 0f, -34.39f), // Front left
-        new Vector3(7.83f, 0f, -23.40f),  // Back right
-        new Vector3(0.83f, 0f, -23.40f),  // Back center
-        new Vector3(-6.11f, 0f, -23.40f), // Back left
+        new Vector3(7.83f, 0f, -34.39f),
+        new Vector3(-6.11f, 0f, -34.39f),
+        new Vector3(7.83f, 0f, -23.40f),
+        new Vector3(0.83f, 0f, -23.40f),
+        new Vector3(-6.11f, 0f, -23.40f),
     };
 
     private static readonly string[] DayChangeEvents =
@@ -111,9 +104,6 @@ public class NPCDailySchedule : MonoBehaviour
         int day = DayManager.Instance != null ? Mathf.Max(1, DayManager.Instance.GetCurrentDay()) : 1;
         Scene targetScene = requester.gameObject.scene;
 
-        // Avoid redundant full-scene passes in the exact same frame/day once already coordinated,
-        // unless this instance hasn't applied its pose yet (handled by running when frame/day/scene changed
-        // or always re-validating safely without duplicating reserved spots).
         bool alreadyCoordinatedThisFrame =
             s_lastCoordinatedFrame == Time.frameCount &&
             s_lastCoordinatedDay == day &&
@@ -152,7 +142,6 @@ public class NPCDailySchedule : MonoBehaviour
 
             if (alreadyCoordinatedThisFrame)
             {
-                // Still verify requester safely against already-placed siblings.
                 sceneSchedules.Remove(requester);
                 sceneSchedules.Add(requester);
             }
@@ -237,7 +226,6 @@ public class NPCDailySchedule : MonoBehaviour
             return desiredWorld;
         }
 
-        // Prefer original scene spawn if it clears the protagonist's desk, student tabletops, and other NPCs.
         Vector3 defaultWorld = LocalToWorld(_defaultLocalPos);
         if (IsWorldSpotSafe(defaultWorld, protagonistForbiddenBounds, studentDeskBounds, reservedWorldPositions))
         {
@@ -245,7 +233,6 @@ public class NPCDailySchedule : MonoBehaviour
             return defaultWorld;
         }
 
-        // First try verified student seats avoiding both protagonist desk and student desk meshes.
         for (int i = 0; i < SafeClassroomSpots.Length; i++)
         {
             Vector3 candidateWorld = LocalToWorld(SafeClassroomSpots[i]);
@@ -256,7 +243,6 @@ public class NPCDailySchedule : MonoBehaviour
             }
         }
 
-        // Second pass: allow seat even if StudentDesk mesh bounds overlap slightly, but NEVER protagonist's desk or siblings.
         for (int i = 0; i < SafeClassroomSpots.Length; i++)
         {
             Vector3 candidateWorld = LocalToWorld(SafeClassroomSpots[i]);
@@ -267,7 +253,6 @@ public class NPCDailySchedule : MonoBehaviour
             }
         }
 
-        // Final fallback: pick the safe classroom spot furthest from the protagonist's desk bounds.
         Vector3 bestWorld = LocalToWorld(SafeClassroomSpots[0]);
         float bestDistSq = -1f;
         for (int i = 0; i < SafeClassroomSpots.Length; i++)
@@ -334,13 +319,11 @@ public class NPCDailySchedule : MonoBehaviour
                 }
             }
 
-            // Include Luna's seating area right behind LunaDesk.
             deskZone.Encapsulate(desk.transform.position + new Vector3(2.71f, 0f, 0.08f));
             deskZone.Expand(new Vector3(ProtagonistDeskExpandXZ, 6f, ProtagonistDeskExpandXZ));
             protagonistForbiddenBounds.Add(deskZone);
         }
 
-        // Reference-parent fallback bounds around ProtagonistDeskLocalPos & tabletop center.
         if (referenceSchedule != null)
         {
             Vector3 fallbackSeatWorld = referenceSchedule.LocalToWorld(ProtagonistDeskLocalPos);
@@ -479,11 +462,11 @@ public class NPCDailySchedule : MonoBehaviour
 
     private static List<DayPose> BuildDefaultClassroomSchedule(string objName, Vector3 day1Pos, Vector3 day1Euler)
     {
-        Vector3 spot0 = SafeClassroomSpots[0]; // Front right
-        Vector3 spot1 = SafeClassroomSpots[1]; // Front left
-        Vector3 spot2 = SafeClassroomSpots[2]; // Back right
-        Vector3 spot3 = SafeClassroomSpots[3]; // Back center
-        Vector3 spot4 = SafeClassroomSpots[4]; // Back left
+        Vector3 spot0 = SafeClassroomSpots[0];
+        Vector3 spot1 = SafeClassroomSpots[1];
+        Vector3 spot2 = SafeClassroomSpots[2];
+        Vector3 spot3 = SafeClassroomSpots[3];
+        Vector3 spot4 = SafeClassroomSpots[4];
 
         Vector3 faceBoard = new Vector3(0f, 90f, 0f);
         Vector3 faceBoardLeft = new Vector3(0f, 102f, 0f);
@@ -493,7 +476,7 @@ public class NPCDailySchedule : MonoBehaviour
         // and no NPC ever uses the protagonist's front-center desk (0.83, 0, -34.39).
         return objName switch
         {
-            "NPC (5)" or "NPC(5)" => new List<DayPose> // Leo
+            "NPC (5)" or "NPC(5)" => new List<DayPose>
             {
                 new DayPose { day = 1, localPosition = day1Pos, localEulerAngles = day1Euler, isActive = true },
                 new DayPose { day = 2, localPosition = spot3, localEulerAngles = faceBoard, isActive = true },
@@ -501,7 +484,7 @@ public class NPCDailySchedule : MonoBehaviour
                 new DayPose { day = 4, localPosition = spot2, localEulerAngles = faceBoardLeft, isActive = true },
                 new DayPose { day = 5, localPosition = spot4, localEulerAngles = faceBoardRight, isActive = true }
             },
-            "NPC (6)" or "NPC(6)" => new List<DayPose> // Chloe
+            "NPC (6)" or "NPC(6)" => new List<DayPose>
             {
                 new DayPose { day = 1, localPosition = day1Pos, localEulerAngles = day1Euler, isActive = true },
                 new DayPose { day = 2, localPosition = spot4, localEulerAngles = faceBoardRight, isActive = true },
@@ -509,7 +492,7 @@ public class NPCDailySchedule : MonoBehaviour
                 new DayPose { day = 4, localPosition = spot1, localEulerAngles = faceBoardRight, isActive = true },
                 new DayPose { day = 5, localPosition = spot3, localEulerAngles = faceBoard, isActive = true }
             },
-            "NPC (8)" or "NPC(8)" => new List<DayPose> // Liam
+            "NPC (8)" or "NPC(8)" => new List<DayPose>
             {
                 new DayPose { day = 1, localPosition = day1Pos, localEulerAngles = day1Euler, isActive = true },
                 new DayPose { day = 2, localPosition = spot1, localEulerAngles = faceBoardRight, isActive = true },
@@ -517,7 +500,7 @@ public class NPCDailySchedule : MonoBehaviour
                 new DayPose { day = 4, localPosition = spot4, localEulerAngles = faceBoardRight, isActive = true },
                 new DayPose { day = 5, localPosition = spot2, localEulerAngles = faceBoardLeft, isActive = true }
             },
-            "NPC (9)" or "NPC(9)" => new List<DayPose> // Mia
+            "NPC (9)" or "NPC(9)" => new List<DayPose>
             {
                 new DayPose { day = 1, localPosition = day1Pos, localEulerAngles = day1Euler, isActive = true },
                 new DayPose { day = 2, localPosition = spot2, localEulerAngles = faceBoardLeft, isActive = true },
@@ -525,7 +508,7 @@ public class NPCDailySchedule : MonoBehaviour
                 new DayPose { day = 4, localPosition = spot3, localEulerAngles = faceBoard, isActive = true },
                 new DayPose { day = 5, localPosition = spot0, localEulerAngles = faceBoardLeft, isActive = true }
             },
-            "NPC (10)" or "NPC(10)" => new List<DayPose> // Ethan
+            "NPC (10)" or "NPC(10)" => new List<DayPose>
             {
                 new DayPose { day = 1, localPosition = day1Pos, localEulerAngles = day1Euler, isActive = true },
                 new DayPose { day = 2, localPosition = spot0, localEulerAngles = faceBoardLeft, isActive = true },

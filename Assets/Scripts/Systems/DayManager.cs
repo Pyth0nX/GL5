@@ -42,10 +42,6 @@ public class DayManager : MonoBehaviour
     public IReadOnlyDictionary<int, TestRoute> RecordedChoices => _recordedChoices;
     public int LastResolvedEndingNode => _lastResolvedEndingNode;
 
-    /// <summary>
-    /// Attempts to retrieve the route selected by the player for a specific campaign choice (1..13).
-    /// Also checks DecisionDataManager for choices restored from a saved game or recorded during gameplay.
-    /// </summary>
     public bool TryGetRecordedChoice(int choiceIndex, out TestRoute route)
     {
         if (_recordedChoices.TryGetValue(choiceIndex, out route))
@@ -102,7 +98,7 @@ public class DayManager : MonoBehaviour
     {
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Subscribe("NextDay", OnNextDay);
+            EventBus.Instance.Subscribe(GameEvents.NextDay, OnNextDay);
             RegisterNarrativeChoices();
             EventBus.Instance.Subscribe("ResolveEnding_Safe", ResolveSafeEnding);
             EventBus.Instance.Subscribe("ResolveEnding_Neutral", ResolveNeutralEnding);
@@ -114,7 +110,7 @@ public class DayManager : MonoBehaviour
     {
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Unsubscribe("NextDay", OnNextDay);
+            EventBus.Instance.Unsubscribe(GameEvents.NextDay, OnNextDay);
             EventBus.Instance.Unsubscribe("ResolveEnding_Safe", ResolveSafeEnding);
             EventBus.Instance.Unsubscribe("ResolveEnding_Neutral", ResolveNeutralEnding);
             EventBus.Instance.Unsubscribe("ResolveEnding_Risky", ResolveRiskyEnding);
@@ -138,9 +134,6 @@ public class DayManager : MonoBehaviour
         NPCData.ResetClassFinishedState();
     }
 
-    /// <summary>
-    /// Directly sets the current day when restoring a saved game without re-triggering day start events.
-    /// </summary>
     public void SetCurrentDay(int day)
     {
         _currentDay = Mathf.Max(0, day);
@@ -157,7 +150,6 @@ public class DayManager : MonoBehaviour
         NPCData.ResetClassFinishedState();
         Debug.Log($"[DayManager] Advanced to Day {_currentDay}");
 
-        // Broadcast the specific day start event so EventNodeUpdater and scene objects can react
         if (EventBus.Instance != null)
         {
             EventBus.Instance.Publish($"Start_Day{_currentDay}");
@@ -179,37 +171,29 @@ public class DayManager : MonoBehaviour
         return _skippedDays.Contains(day);
     }
 
-    #region Debug Campaign Start & Profile Simulation
-
     private static readonly Dictionary<int, TestRoute> _preservedDebugChoices = new Dictionary<int, TestRoute>();
 
-    /// <summary>
-    /// Maps a canonical campaign choice (1..13) to its primary NarrativeNode ID.
-    /// </summary>
     public static int GetNodeIdForChoice(int choiceIndex)
     {
         return choiceIndex switch
         {
-            1 => 0,   // Day 1 - Connect Profile
-            2 => 9,   // Day 1 - Alex Chat
-            3 => 16,  // Day 2 - Emma Post Reaction
-            4 => 20,  // Day 2 - Jamie Post
-            5 => 24,  // Day 2 - Connect Public Post
-            6 => 32,  // Day 3 - Noah Age Question
-            7 => 36,  // Day 3 - Noah Photo Request
-            8 => 40,  // Day 3 - Noah Leaked Photo Crisis
-            9 => 48,  // Day 4 - Unknown Stalker Message
-            10 => 52, // Day 4 - Unknown Profile Privacy
-            11 => 59, // Day 5 - Riley Rumor
-            12 => 63, // Day 5 - Riley Credentials
-            13 => 67, // Day 5 - Riley Final Decision
+            1 => 0,
+            2 => 9,
+            3 => 16,
+            4 => 20,
+            5 => 24,
+            6 => 32,
+            7 => 36,
+            8 => 40,
+            9 => 48,
+            10 => 52,
+            11 => 59,
+            12 => 63,
+            13 => 67,
             _ => -1
         };
     }
 
-    /// <summary>
-    /// Checks whether the player has already made a specific campaign choice (1..13).
-    /// </summary>
     public static bool HasPlayerMadeChoice(int choiceIndex)
     {
         if (_preservedDebugChoices.ContainsKey(choiceIndex))
@@ -220,9 +204,6 @@ public class DayManager : MonoBehaviour
         return Instance != null && Instance.TryGetRecordedChoice(choiceIndex, out _);
     }
 
-    /// <summary>
-    /// Counts how many choices prior to the target day have already been decided by the player.
-    /// </summary>
     public static int GetPreservedChoicesCountBeforeDay(int targetDay)
     {
         int clampedDay = Mathf.Clamp(targetDay, 1, 5);
@@ -238,10 +219,6 @@ public class DayManager : MonoBehaviour
         return count;
     }
 
-    /// <summary>
-    /// Returns the effective route for a choice when performing a debug day-skip:
-    /// uses the player's previously selected route if already decided, or the fallback debug route if not yet decided.
-    /// </summary>
     public static TestRoute GetEffectiveChoiceRoute(int choiceIndex, TestRoute fallbackRoute)
     {
         if (_preservedDebugChoices.TryGetValue(choiceIndex, out TestRoute preserved))
@@ -257,9 +234,6 @@ public class DayManager : MonoBehaviour
         return fallbackRoute;
     }
 
-    /// <summary>
-    /// Captures choices already made by the player prior to the target day so they survive the session reset.
-    /// </summary>
     public void CaptureExistingChoicesForDebugSkip(int targetDay)
     {
         _preservedDebugChoices.Clear();
@@ -275,10 +249,6 @@ public class DayManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Computes the exact Reputation score resulting from starting at the specified day:
-    /// preserves all choices already decided by the player, and fills any missing choices up to targetDay with the given profile route.
-    /// </summary>
     public static int CalculateProfileReputation(int targetDay, TestRoute route)
     {
         int clampedDay = Mathf.Clamp(targetDay, 1, 5);
@@ -322,10 +292,10 @@ public class DayManager : MonoBehaviour
     {
         return day switch
         {
-            2 => 8,
+            2 => ObjectivesManager.ClearObjectiveSentinel,
             3 => 16,
-            4 => 23,
-            5 => 31,
+            4 => ObjectivesManager.ClearObjectiveSentinel,
+            5 => ObjectivesManager.ClearObjectiveSentinel,
             _ => 0
         };
     }
@@ -357,11 +327,6 @@ public class DayManager : MonoBehaviour
         _preservedDebugChoices.Clear();
     }
 
-    /// <summary>
-    /// Starts or restarts a campaign session directly on the selected day (1..5) with simulated prior choices
-    /// and matching Reputation / Anxiety visual state. Safe to invoke from Main Menu or Pause Menu.
-    /// Choices already made by the player are preserved; only unmade choices up to the selected day are filled with the chosen route.
-    /// </summary>
     public void StartDebugSession(int day, TestRoute route)
     {
         int clampedDay = Mathf.Clamp(day, 1, 5);
@@ -418,14 +383,9 @@ public class DayManager : MonoBehaviour
 
         Debug.Log($"[DayManager] Launching Debug Session -> Day {clampedDay}, Profile: {route} (Preserved: {_preservedDebugChoices.Count}, Reputation: {targetReputation}).");
         PlayerSpawnManager.Instance?.QueueSpawn(PlayerSpawnManager.SpawnerWakingUp);
-        SceneManager.LoadScene("Home");
+        SceneManager.LoadScene(GameScenes.Home);
     }
 
-    /// <summary>
-    /// Applies the queued debug day, previous decision history, Connect app setup, objective, and Reputation value
-    /// once the Home scene has initialized its listeners.
-    /// Preserves choices previously taken by the player and only fills missing decisions with the chosen profile route.
-    /// </summary>
     public void ApplyQueuedDebugStart()
     {
         if (!_hasQueuedDebugStart)
@@ -469,7 +429,7 @@ public class DayManager : MonoBehaviour
         }
         else if (EventBus.Instance != null)
         {
-            EventBus.Instance.Publish("ForceSetObjective", objectiveId);
+            EventBus.Instance.Publish(GameEvents.ForceSetObjective, objectiveId);
         }
 
         int lastPreviousChoice = GetLastChoiceBeforeDay(targetDay);
@@ -686,9 +646,14 @@ public class DayManager : MonoBehaviour
                 break;
 
             case 4:
+                TestRoute route9 = GetEffectiveChoiceRoute(9, fallbackRoute);
                 TestRoute route10 = GetEffectiveChoiceRoute(10, fallbackRoute);
                 SetContactState("Emma", 46);
                 SetContactState("Unknown", RouteNode(route10, 53, 54, 55));
+                if (route9 == TestRoute.Safe)
+                {
+                    MessagesManager.SetContactBlocked("Unknown", true);
+                }
                 SetContactState("Riley", 56);
                 break;
         }
@@ -698,10 +663,6 @@ public class DayManager : MonoBehaviour
     {
         MessagesManager.Instance.SetContactNarrativeStateSilently(contactName, narrativeNodeId);
     }
-
-    #endregion
-
-    #region Narrative Choice Tracking & Ending Resolution
 
     private void RegisterNarrativeChoices()
     {
@@ -768,5 +729,4 @@ public class DayManager : MonoBehaviour
         }
     }
 
-    #endregion
 }

@@ -4,12 +4,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Coordinates non-objective narrative beats cleanly across scenes without hardcoding them inside Objectives:
-/// 1) Day 1 return home inner thought triggered right after the arrival notification.
-/// 2) Varied daily bedtime inner thoughts (Days 1-4) replacing "Go to sleep." objectives.
-/// 3) Mutually exclusive morning school departure prompts (either Maya message or inner thought) replacing "Go to school." objectives.
-/// </summary>
 public class DailyNarrativeFlowController : MonoBehaviour
 {
     public enum MorningDepartureMode
@@ -29,6 +23,9 @@ public class DailyNarrativeFlowController : MonoBehaviour
 
     private const string HomeArrivalThoughtFlag = "D1_HomeArrivalThoughtShown";
     private const string ConnectDownloadThoughtFlag = "D1_ConnectDownloadThoughtShown";
+    private const string Day2EmmaSophieThoughtFlag = "D2_EmmaSophieCommentThoughtShown";
+    private const string Day3HomeNoahThoughtFlag = "D3_HomeNoahThoughtShown";
+    private const string Day4MorningUnknownThoughtFlag = "D4_MorningUnknownThoughtShown";
     private const string BedtimeThoughtFlagPrefix = "BedtimeThoughtShown_Day";
     private const string MorningPromptFlagPrefix = "MorningDeparturePromptShown_Day";
 
@@ -84,6 +81,9 @@ public class DailyNarrativeFlowController : MonoBehaviour
     private readonly Dictionary<string, Action> _subscriptions = new Dictionary<string, Action>(StringComparer.Ordinal);
     private Coroutine _day1ArrivalCoroutine;
     private Coroutine _day1ConnectThoughtCoroutine;
+    private Coroutine _day2CommentThoughtCoroutine;
+    private Coroutine _day3HomeNoahCoroutine;
+    private Coroutine _day4MorningUnknownCoroutine;
     private Coroutine _bedtimeCoroutine;
     private Coroutine _morningCoroutine;
 
@@ -175,6 +175,24 @@ public class DailyNarrativeFlowController : MonoBehaviour
             _day1ConnectThoughtCoroutine = null;
         }
 
+        if (_day2CommentThoughtCoroutine != null)
+        {
+            StopCoroutine(_day2CommentThoughtCoroutine);
+            _day2CommentThoughtCoroutine = null;
+        }
+
+        if (_day3HomeNoahCoroutine != null)
+        {
+            StopCoroutine(_day3HomeNoahCoroutine);
+            _day3HomeNoahCoroutine = null;
+        }
+
+        if (_day4MorningUnknownCoroutine != null)
+        {
+            StopCoroutine(_day4MorningUnknownCoroutine);
+            _day4MorningUnknownCoroutine = null;
+        }
+
         if (_bedtimeCoroutine != null)
         {
             StopCoroutine(_bedtimeCoroutine);
@@ -201,7 +219,9 @@ public class DailyNarrativeFlowController : MonoBehaviour
         }
 
         Sub("D1_StudentConnectConversationComplete", OnDay1StudentConnectConversationComplete);
-        Sub("Day1_ComebackHome", OnDay1ComebackHome);
+        Sub("D2_PostCommented", OnDay2PostCommented);
+        Sub("Day1_ComebackHome", OnHomeReturnForDay);
+        Sub("Start_Day4", OnStartDay4);
         Sub("D1_Evening_End", () => QueueBedtimeThought(1));
         Sub("D2_NoahTeaser_End", () => QueueBedtimeThought(2));
         Sub("D3_Noah_End", () => QueueBedtimeThought(3));
@@ -273,7 +293,7 @@ public class DailyNarrativeFlowController : MonoBehaviour
 
         while (IsUiBusyForMonologue())
         {
-            if (!string.Equals(SceneManager.GetActiveScene().name, "School", StringComparison.OrdinalIgnoreCase) ||
+            if (!string.Equals(SceneManager.GetActiveScene().name, GameScenes.School, StringComparison.OrdinalIgnoreCase) ||
                 (UIManager.Instance != null && UIManager.Instance.IsConnectInstalled))
             {
                 _day1ConnectThoughtCoroutine = null;
@@ -284,7 +304,7 @@ public class DailyNarrativeFlowController : MonoBehaviour
         }
 
         if (!HasFlag(ConnectDownloadThoughtFlag) &&
-            string.Equals(SceneManager.GetActiveScene().name, "School", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(SceneManager.GetActiveScene().name, GameScenes.School, StringComparison.OrdinalIgnoreCase) &&
             (UIManager.Instance == null || !UIManager.Instance.IsConnectInstalled))
         {
             SetFlag(ConnectDownloadThoughtFlag, "Day 1 Connect download inner thought shown");
@@ -295,7 +315,75 @@ public class DailyNarrativeFlowController : MonoBehaviour
         _day1ConnectThoughtCoroutine = null;
     }
 
-    private void OnDay1ComebackHome()
+    private void OnDay2PostCommented()
+    {
+        if (SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame)
+        {
+            return;
+        }
+
+        if (HasFlag(Day2EmmaSophieThoughtFlag) || HasFlag(ConnectAppManager.Day2CommentsViewedVar))
+        {
+            return;
+        }
+
+        if (_day2CommentThoughtCoroutine != null)
+        {
+            StopCoroutine(_day2CommentThoughtCoroutine);
+        }
+
+        _day2CommentThoughtCoroutine = StartCoroutine(ShowDay2CommentThoughtRoutine());
+    }
+
+    private IEnumerator ShowDay2CommentThoughtRoutine()
+    {
+        yield return new WaitForSecondsRealtime(0.35f);
+
+        while (IsPhoneOverlayBusyForMonologue())
+        {
+            if (HasFlag(ConnectAppManager.Day2CommentsViewedVar) || HasFlag(Day2EmmaSophieThoughtFlag))
+            {
+                _day2CommentThoughtCoroutine = null;
+                yield break;
+            }
+
+            yield return null;
+        }
+
+        if (!HasFlag(Day2EmmaSophieThoughtFlag) && !HasFlag(ConnectAppManager.Day2CommentsViewedVar))
+        {
+            SetFlag(Day2EmmaSophieThoughtFlag, "Day 2 Emma and Sophie comment inner thought shown");
+            DialogueManager.Instance?.ShowInnerMonologue(
+                "No way... did Emma and Sophie just comment on my post?");
+        }
+
+        _day2CommentThoughtCoroutine = null;
+    }
+
+    private static bool IsPhoneOverlayBusyForMonologue()
+    {
+        if (TransitionManager.Instance != null && TransitionManager.Instance.IsTransitioning)
+        {
+            return true;
+        }
+
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive)
+        {
+            return true;
+        }
+
+        OptionsChanger optionsChanger = MessagesManager.Instance != null
+            ? MessagesManager.Instance.GetOptionsChanger()
+            : null;
+        if (optionsChanger != null && optionsChanger.IsDecisionsPanelActive())
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private void OnHomeReturnForDay()
     {
         if (SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame)
         {
@@ -303,28 +391,75 @@ public class DailyNarrativeFlowController : MonoBehaviour
         }
 
         int currentDay = DayManager.Instance != null ? DayManager.Instance.GetCurrentDay() : 1;
-        if (currentDay != 1 || HasFlag(HomeArrivalThoughtFlag))
+        if (currentDay == 1 && !HasFlag(HomeArrivalThoughtFlag))
+        {
+            if (_day1ArrivalCoroutine != null)
+            {
+                StopCoroutine(_day1ArrivalCoroutine);
+            }
+
+            _day1ArrivalCoroutine = StartCoroutine(ShowHomeThoughtAfterNotificationRoutine(
+                1,
+                HomeArrivalThoughtFlag,
+                "Day 1 home arrival thought shown",
+                "Whoa, someone actually texted me... Maybe I should check it and reply to see what's up.",
+                () => _day1ArrivalCoroutine = null));
+        }
+        else if (currentDay == 3 && !HasFlag(Day3HomeNoahThoughtFlag))
+        {
+            if (_day3HomeNoahCoroutine != null)
+            {
+                StopCoroutine(_day3HomeNoahCoroutine);
+            }
+
+            _day3HomeNoahCoroutine = StartCoroutine(ShowHomeThoughtAfterNotificationRoutine(
+                3,
+                Day3HomeNoahThoughtFlag,
+                "Day 3 home Noah thought shown",
+                "Hmm... maybe I should reply to Noah, he seems nice.",
+                () => _day3HomeNoahCoroutine = null));
+        }
+    }
+
+    private void OnStartDay4()
+    {
+        if (SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame)
         {
             return;
         }
 
-        if (_day1ArrivalCoroutine != null)
+        int currentDay = DayManager.Instance != null ? DayManager.Instance.GetCurrentDay() : 4;
+        if (currentDay != 4 || HasFlag(Day4MorningUnknownThoughtFlag))
         {
-            StopCoroutine(_day1ArrivalCoroutine);
+            return;
         }
 
-        _day1ArrivalCoroutine = StartCoroutine(ShowDay1ArrivalThoughtAfterNotificationRoutine());
+        if (_day4MorningUnknownCoroutine != null)
+        {
+            StopCoroutine(_day4MorningUnknownCoroutine);
+        }
+
+        _day4MorningUnknownCoroutine = StartCoroutine(ShowHomeThoughtAfterNotificationRoutine(
+            4,
+            Day4MorningUnknownThoughtFlag,
+            "Day 4 morning Unknown thought shown",
+            "Who could that be...?",
+            () => _day4MorningUnknownCoroutine = null));
     }
 
-    private IEnumerator ShowDay1ArrivalThoughtAfterNotificationRoutine()
+    private IEnumerator ShowHomeThoughtAfterNotificationRoutine(
+        int targetDay,
+        string flagKey,
+        string flagDescription,
+        string thoughtText,
+        Action clearHandle)
     {
         float timeout = 12f;
         float elapsed = 0f;
 
-        // Wait until Home scene has finished loading and any scene/screen transition completes.
         while (elapsed < timeout)
         {
-            bool inHome = string.Equals(SceneManager.GetActiveScene().name, "Home", StringComparison.OrdinalIgnoreCase);
+            bool inHome = string.Equals(SceneManager.GetActiveScene().name, GameScenes.Home, StringComparison.OrdinalIgnoreCase);
             bool transitioning = TransitionManager.Instance != null && TransitionManager.Instance.IsTransitioning;
             if (inHome && !transitioning)
             {
@@ -335,7 +470,6 @@ public class DailyNarrativeFlowController : MonoBehaviour
             yield return null;
         }
 
-        // Wait briefly for the Alex notification triggered by Day1_ComebackHome to slide in, then let it finish.
         float appearWait = 0f;
         while (appearWait < 1.25f)
         {
@@ -349,7 +483,7 @@ public class DailyNarrativeFlowController : MonoBehaviour
             yield return null;
         }
 
-        float notifTimeout = 6f;
+        float notifTimeout = 8f;
         float notifElapsed = 0f;
         while (notifElapsed < notifTimeout &&
                PhoneNotificationController.Instance != null &&
@@ -363,25 +497,28 @@ public class DailyNarrativeFlowController : MonoBehaviour
 
         while (IsUiBusyForMonologue())
         {
-            if (!string.Equals(SceneManager.GetActiveScene().name, "Home", StringComparison.OrdinalIgnoreCase))
+            int activeDay = DayManager.Instance != null ? DayManager.Instance.GetCurrentDay() : targetDay;
+            if (!string.Equals(SceneManager.GetActiveScene().name, GameScenes.Home, StringComparison.OrdinalIgnoreCase) ||
+                activeDay != targetDay)
             {
-                _day1ArrivalCoroutine = null;
+                clearHandle?.Invoke();
                 yield break;
             }
 
             yield return null;
         }
 
-        if (!HasFlag(HomeArrivalThoughtFlag) &&
-            !HasFlag(BedtimeThoughtFlagPrefix + 1) &&
-            string.Equals(SceneManager.GetActiveScene().name, "Home", StringComparison.OrdinalIgnoreCase))
+        int finalDay = DayManager.Instance != null ? DayManager.Instance.GetCurrentDay() : targetDay;
+        if (!HasFlag(flagKey) &&
+            !HasFlag(BedtimeThoughtFlagPrefix + targetDay) &&
+            finalDay == targetDay &&
+            string.Equals(SceneManager.GetActiveScene().name, GameScenes.Home, StringComparison.OrdinalIgnoreCase))
         {
-            SetFlag(HomeArrivalThoughtFlag, "Day 1 home arrival thought shown");
-            DialogueManager.Instance?.ShowInnerMonologue(
-                "Whoa, someone actually texted me... Maybe I should check it and reply to see what's up.");
+            SetFlag(flagKey, flagDescription);
+            DialogueManager.Instance?.ShowInnerMonologue(thoughtText);
         }
 
-        _day1ArrivalCoroutine = null;
+        clearHandle?.Invoke();
     }
 
     private void QueueBedtimeThought(int expectedDay)
@@ -413,12 +550,11 @@ public class DailyNarrativeFlowController : MonoBehaviour
 
     private IEnumerator ShowBedtimeThoughtRoutine(int day, string flagKey)
     {
-        // Wait until any open phone/dialogue closes cleanly so the bedtime thought is never swallowed.
         yield return new WaitForSecondsRealtime(0.25f);
 
         while (IsUiBusyForMonologue())
         {
-            if (!string.Equals(SceneManager.GetActiveScene().name, "Home", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(SceneManager.GetActiveScene().name, GameScenes.Home, StringComparison.OrdinalIgnoreCase))
             {
                 _bedtimeCoroutine = null;
                 yield break;
@@ -435,7 +571,7 @@ public class DailyNarrativeFlowController : MonoBehaviour
         }
 
         if (!HasFlag(flagKey) &&
-            string.Equals(SceneManager.GetActiveScene().name, "Home", StringComparison.OrdinalIgnoreCase))
+            string.Equals(SceneManager.GetActiveScene().name, GameScenes.Home, StringComparison.OrdinalIgnoreCase))
         {
             SetFlag(flagKey, $"Day {day} bedtime exhaustion thought shown");
             string thought = BedtimeThoughtVariants[Mathf.Clamp(day - 1, 0, BedtimeThoughtVariants.Length - 1)];
@@ -492,7 +628,7 @@ public class DailyNarrativeFlowController : MonoBehaviour
 
         while (IsUiBusyForMonologue())
         {
-            if (!string.Equals(SceneManager.GetActiveScene().name, "Home", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(SceneManager.GetActiveScene().name, GameScenes.Home, StringComparison.OrdinalIgnoreCase))
             {
                 _morningCoroutine = null;
                 yield break;
@@ -508,7 +644,7 @@ public class DailyNarrativeFlowController : MonoBehaviour
             yield return null;
         }
 
-        if (string.Equals(SceneManager.GetActiveScene().name, "Home", StringComparison.OrdinalIgnoreCase) &&
+        if (string.Equals(SceneManager.GetActiveScene().name, GameScenes.Home, StringComparison.OrdinalIgnoreCase) &&
             !string.IsNullOrWhiteSpace(thoughtText))
         {
             DialogueManager.Instance?.ShowInnerMonologue(thoughtText);

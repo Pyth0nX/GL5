@@ -24,7 +24,6 @@ public class UIManager : MonoBehaviour
 {
     public static UIManager Instance { get; private set; }
 
-    // High-visibility warning red used by every unavailable interaction
     public static readonly Color UnavailableInteractionColor = new Color(1f, 0.22f, 0.3f, 1f);
 
     [Header("UI Elements")]
@@ -121,7 +120,7 @@ public class UIManager : MonoBehaviour
             EventBus.Instance.Subscribe("OpenMap", ShowMap);
             EventBus.Instance.Subscribe("CloseMap", HideMap);
             EventBus.Instance.Subscribe("D1_StudentConnectConversationComplete", EnableConnectDownload);
-            EventBus.Instance.Subscribe("D1_Profile_End", CompleteConnectProfile);
+            EventBus.Instance.Subscribe(GameEvents.D1ProfileEnd, CompleteConnectProfile);
             EventBus.Instance.Subscribe("OpenScenarioSystem", ShowScenarioSystem);
         }
 
@@ -137,7 +136,7 @@ public class UIManager : MonoBehaviour
             EventBus.Instance.Unsubscribe("OpenMap", ShowMap);
             EventBus.Instance.Unsubscribe("CloseMap", HideMap);
             EventBus.Instance.Unsubscribe("D1_StudentConnectConversationComplete", EnableConnectDownload);
-            EventBus.Instance.Unsubscribe("D1_Profile_End", CompleteConnectProfile);
+            EventBus.Instance.Unsubscribe(GameEvents.D1ProfileEnd, CompleteConnectProfile);
             EventBus.Instance.Unsubscribe("OpenScenarioSystem", ShowScenarioSystem);
         }
     }
@@ -203,7 +202,7 @@ public class UIManager : MonoBehaviour
         if (_currentState != UIState.NONE) return;
 
         string activeScene = SceneManager.GetActiveScene().name;
-        bool isMainMenu = string.Equals(activeScene, "MainMenu", StringComparison.OrdinalIgnoreCase);
+        bool isMainMenu = string.Equals(activeScene, GameScenes.MainMenu, StringComparison.OrdinalIgnoreCase);
 
         if (_mainMenuUI != null)
         {
@@ -249,9 +248,6 @@ public class UIManager : MonoBehaviour
     public GameObject GetMainMenuUI() => _mainMenuUI;
     public bool IsScenarioSystemOpen => _scenarioSystemInstance != null && _scenarioSystemInstance.IsVisible;
 
-    /// <summary>
-    /// Activates the ScenarioSystem UI Canvas and displays the endgame decision flowchart.
-    /// </summary>
     public void ShowScenarioSystem()
     {
         EnsureScenarioSystemAvailable(true);
@@ -276,9 +272,6 @@ public class UIManager : MonoBehaviour
         _scenarioSystemInstance.ShowScenarioTree();
     }
 
-    /// <summary>
-    /// Hides the ScenarioSystem endgame summary screen if currently active.
-    /// </summary>
     public void HideScenarioSystem()
     {
         if (_scenarioSystemInstance != null)
@@ -453,7 +446,7 @@ public class UIManager : MonoBehaviour
 
         foreach (Button button in _map.GetComponentsInChildren<Button>(true))
         {
-            if (button.gameObject.name != "Home" && button.gameObject.name != "School")
+            if (button.gameObject.name != GameScenes.Home && button.gameObject.name != GameScenes.School)
             {
                 continue;
             }
@@ -470,7 +463,7 @@ public class UIManager : MonoBehaviour
 
         if (string.Equals(currentScene, destination, StringComparison.OrdinalIgnoreCase))
         {
-            string monologue = destination == "Home"
+            string monologue = destination == GameScenes.Home
                 ? "I need to go to school or I will be late."
                 : "School is finished. I ain't going back.";
 
@@ -485,7 +478,7 @@ public class UIManager : MonoBehaviour
 
         HideMap();
 
-        string travelEvent = destination == "School"
+        string travelEvent = destination == GameScenes.School
             ? "Day1_GoToSchool"
             : "Day1_ComebackHome";
 
@@ -495,16 +488,13 @@ public class UIManager : MonoBehaviour
 
     private static void ReturnPlayerToIdle()
     {
-        PlayerStateMachine playerState = FindAnyObjectByType<PlayerStateMachine>();
+        PlayerStateMachine playerState = PlayerStateMachine.Instance ?? FindAnyObjectByType<PlayerStateMachine>();
         if (playerState != null)
         {
             playerState.ChangeState(PlayerState.Idle);
         }
     }
 
-    /// <summary>
-    /// Displays a lightweight two-option modal choice using a private clone of DecissionsUI.
-    /// </summary>
     public bool ShowSimpleChoices(
         string prompt,
         string firstChoice,
@@ -591,7 +581,7 @@ public class UIManager : MonoBehaviour
 
         PhoneStateMachine phoneState = MessagesManager.Instance != null
             ? MessagesManager.Instance.GetPhoneStateMachine()
-            : FindAnyObjectByType<PhoneStateMachine>(FindObjectsInactive.Include);
+            : (PhoneStateMachine.Instance ?? FindAnyObjectByType<PhoneStateMachine>(FindObjectsInactive.Include));
 
         if (phoneState != null)
         {
@@ -728,7 +718,7 @@ public class UIManager : MonoBehaviour
                 {
                     if (_phone != null) _phone.SetActive(false);
                     EnableBlur(false);
-                    if (EventBus.Instance != null) EventBus.Instance.Publish("Phone_Closed", 0);
+                    if (EventBus.Instance != null) EventBus.Instance.Publish(GameEvents.PhoneClosed, 0);
                 }
                 break;
             case UIState.MAP:
@@ -738,14 +728,14 @@ public class UIManager : MonoBehaviour
                 break;
             case UIState.CONVERSATION:
                 {
-                    if (EventBus.Instance != null) EventBus.Instance.Publish("Conversation_Ended");
+                    if (EventBus.Instance != null) EventBus.Instance.Publish(GameEvents.ConversationEnded);
                 }
                 break;
             case UIState.MENU:
                 {
                     Time.timeScale = 1f;
                     if (_pauseMenuPanel != null) _pauseMenuPanel.SetActive(false);
-                    if (EventBus.Instance != null) EventBus.Instance.Publish("PauseMenu_Closed");
+                    if (EventBus.Instance != null) EventBus.Instance.Publish(GameEvents.PauseMenuClosed);
                 }
                 break;
             case UIState.MAIN_MENU:
@@ -818,7 +808,7 @@ public class UIManager : MonoBehaviour
             case UIState.CONVERSATION:
                 {
                     Debug.Log("[UIManager] Conversation");
-                    if (EventBus.Instance != null) EventBus.Instance.Publish("Conversation_Started");
+                    if (EventBus.Instance != null) EventBus.Instance.Publish(GameEvents.ConversationStarted);
                     if (InputManager.Instance != null)
                     {
                         InputManager.Instance.DisableInteract();
@@ -986,7 +976,6 @@ public class UIManager : MonoBehaviour
             _appStoreCreatedFromTemplate = true;
         }
 
-        // Ensure button never triggers unrelated UIEventPublisher actions before activation
         UIEventPublisher[] eventPublishers = appStoreButton.GetComponents<UIEventPublisher>();
         for (int i = 0; i < eventPublishers.Length; i++)
         {
@@ -1001,9 +990,7 @@ public class UIManager : MonoBehaviour
         if (appStoreImage != null && (_appStoreCreatedFromTemplate || appStoreImage.sprite == null))
         {
             Sprite icon = _appStoreIcon;
-            if (icon == null) icon = Resources.Load<Sprite>("_PhoneUIImages/AppStore");
-            if (icon == null) icon = Resources.Load<Sprite>("AppStore");
-            if (icon == null) icon = MessagesUI.LoadSprite("_PhoneUIImages/AppStore.png");
+            if (icon == null) icon = MessagesUI.LoadSprite("Sprites/Phone/System/AppStore.png");
             if (icon == null) icon = MessagesUI.LoadSprite("AppStore.png");
 
             if (icon != null)
@@ -1043,9 +1030,7 @@ public class UIManager : MonoBehaviour
         if (connectImage != null && (_connectCreatedFromTemplate || connectImage.sprite == null))
         {
             Sprite icon = _connectAppIcon;
-            if (icon == null) icon = Resources.Load<Sprite>("_PhoneUIImages/ConenctSocialMedia");
-            if (icon == null) icon = Resources.Load<Sprite>("ConenctSocialMedia");
-            if (icon == null) icon = MessagesUI.LoadSprite("_PhoneUIImages/ConenctSocialMedia.png");
+            if (icon == null) icon = MessagesUI.LoadSprite("Sprites/Phone/System/ConenctSocialMedia.png");
             if (icon == null) icon = MessagesUI.LoadSprite("ConenctSocialMedia.png");
 
             if (icon != null)

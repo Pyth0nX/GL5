@@ -4,11 +4,6 @@ using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Manages the 3-slot Save Selection panel in the Main Menu UI.
-/// Opens when the player clicks the "Play" button, refreshes all SaveSlotUI cards,
-/// and optionally toggles the Main Menu primary buttons while the panel is visible.
-/// </summary>
 public class SaveSlotsPanelUI : MonoBehaviour
 {
     [Header("Panel References")]
@@ -88,10 +83,6 @@ public class SaveSlotsPanelUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Opens the Save Slots panel and refreshes all slot cards with the latest metadata on disk.
-    /// Assign this method to the Main Menu "Play" button OnClick() event.
-    /// </summary>
     public void OpenPanel()
     {
         if (TransitionManager.Instance != null && TransitionManager.Instance.IsTransitioning)
@@ -110,10 +101,6 @@ public class SaveSlotsPanelUI : MonoBehaviour
         RefreshAllSlots();
     }
 
-    /// <summary>
-    /// Closes the Save Slots panel and restores the Main Menu primary buttons if configured.
-    /// Assign this method to the optional "Back" button OnClick() event.
-    /// </summary>
     public void ClosePanel()
     {
         EnsureInitialized();
@@ -132,9 +119,6 @@ public class SaveSlotsPanelUI : MonoBehaviour
         TargetPanelRoot.SetActive(false);
     }
 
-    /// <summary>
-    /// Opens the character-name prompt modal for an empty save slot and starts the New Game upon confirmation.
-    /// </summary>
     public void PromptNewGameForSlot(int slotIndex)
     {
         if (SaveManager.Instance == null)
@@ -172,9 +156,6 @@ public class SaveSlotsPanelUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Toggles the visibility of the Save Slots panel.
-    /// </summary>
     public void TogglePanel()
     {
         if (TargetPanelRoot.activeSelf)
@@ -187,9 +168,6 @@ public class SaveSlotsPanelUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Refreshes every SaveSlotUI card managed by this panel.
-    /// </summary>
     public void RefreshAllSlots()
     {
         ResolveSlotCardsIfNeeded();
@@ -249,7 +227,6 @@ public class SaveSlotsPanelUI : MonoBehaviour
 
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        // Reset panel back to closed state on scene transitions so returning to Main Menu shows the front menu first
         if (_isPanelOpen || TargetPanelRoot.activeSelf)
         {
             ClosePanel();

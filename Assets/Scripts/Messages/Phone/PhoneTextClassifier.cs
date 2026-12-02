@@ -2,11 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-/// <summary>
-/// Analyzes free-text English player replies in Mode A phone conversations,
-/// expanding common chat abbreviations and applying Levenshtein fuzzy matching
-/// to classify the response into Safe (0), Neutral (1), or Risky (2).
-/// </summary>
 public static class PhoneTextClassifier
 {
     public const int SafeRouteIndex = 0;
@@ -248,18 +243,11 @@ public static class PhoneTextClassifier
         CompiledRiskyGeneralPatterns = CompilePatterns(RiskyGeneralPatterns);
     }
 
-    /// <summary>
-    /// Tokenizes and expands English chat input using the same pipeline used during classification.
-    /// </summary>
     public static List<string> TokenizeInput(string rawText)
     {
         return TokenizeAndExpand(rawText);
     }
 
-    /// <summary>
-    /// Classifies raw English text against the active Mode A NarrativeNode options:
-    /// 0 = Safe, 1 = Neutral (default fallback), 2 = Risky.
-    /// </summary>
     public static int ClassifyResponse(string rawInput, NarrativeNode node)
     {
         if (string.IsNullOrWhiteSpace(rawInput))
@@ -323,9 +311,6 @@ public static class PhoneTextClassifier
         return NeutralRouteIndex;
     }
 
-    /// <summary>
-    /// Computes the standard Levenshtein edit distance between two lowercase strings using stackalloc/pooled row buffers.
-    /// </summary>
     public static int ComputeLevenshteinDistance(string source, string target)
     {
         if (string.IsNullOrEmpty(source))
@@ -343,7 +328,6 @@ public static class PhoneTextClassifier
             return 0;
         }
 
-        // Ensure target is the shorter string so the row buffer size (m + 1) is minimized.
         if (source.Length < target.Length)
         {
             string swap = source;
@@ -771,7 +755,6 @@ public static class PhoneTextClassifier
             }
         }
 
-        // Fallback: allow matching compound words written without spaces (e.g. "rainfallschool").
         string joinedPattern = pattern.JoinedCompact;
         if (joinedPattern.Length >= 7)
         {

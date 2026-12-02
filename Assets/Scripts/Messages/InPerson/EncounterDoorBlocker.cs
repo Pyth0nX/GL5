@@ -3,10 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Controls a physical doorway blocker and slides encounter NPCs aside when unlocked,
-/// configurable by doorway proximity, story days, daily placements, and EventBus/Objective rules.
-/// </summary>
 [DisallowMultipleComponent]
 public class EncounterDoorBlocker : MonoBehaviour
 {
@@ -114,7 +110,7 @@ public class EncounterDoorBlocker : MonoBehaviour
     [SerializeField] private bool _useDailyPlacements;
     [SerializeField] private List<DailyPlacement> _dailyPlacements = new List<DailyPlacement>();
 
-    [Header("4. Participants (Scalable List)")]
+    [Header("Participants")]
     [SerializeField] private List<DoorParticipant> _participants = new List<DoorParticipant>();
 
     [Header("Legacy 2-NPC Fallback (used only if Participants list is empty)")]
@@ -183,9 +179,6 @@ public class EncounterDoorBlocker : MonoBehaviour
         StopAllLocalCoroutines();
     }
 
-    /// <summary>
-    /// Re-evaluates whether this encounter currently blocks the doorway and syncs the physical collider.
-    /// </summary>
     public void RefreshEncounterState()
     {
         _lastEvaluatedPosition = transform.position;
@@ -204,9 +197,6 @@ public class EncounterDoorBlocker : MonoBehaviour
         _blockerCollider.enabled = ShouldBlockBeforeUnlock();
     }
 
-    /// <summary>
-    /// Forces all participants back to their closed local poses and clears separation state.
-    /// </summary>
     public void ResetToClosedState()
     {
         StopMoveRoutine();
@@ -234,9 +224,6 @@ public class EncounterDoorBlocker : MonoBehaviour
         ScheduleDeferredRefresh();
     }
 
-    /// <summary>
-    /// Returns true if doorway conditions (location/day/per-day override) currently permit separation.
-    /// </summary>
     public bool IsDoorwayConditionMet()
     {
         int currentDay = GetCurrentDay();
@@ -539,7 +526,6 @@ public class EncounterDoorBlocker : MonoBehaviour
             startRotations[i] = p.Transform.localRotation;
             targetRotations[i] = p.InitialLocalRotation * Quaternion.Euler(p.SeparateEulerOffset);
 
-            // Prevent NPCConversationReaction from pulling separated NPCs back into the doorway.
             _conversationReaction?.UpdateParticipantRestingPose(p.Transform, targetPositions[i], targetRotations[i]);
         }
 
@@ -736,7 +722,7 @@ public class EncounterDoorBlocker : MonoBehaviour
             EventBus.Instance.Subscribe(eventName, handler);
         }
 
-        EventBus.Instance.Subscribe("Conversation_Ended", HandleConversationEnded);
+        EventBus.Instance.Subscribe(GameEvents.ConversationEnded, HandleConversationEnded);
     }
 
     private void UnsubscribeEvents()
@@ -758,7 +744,7 @@ public class EncounterDoorBlocker : MonoBehaviour
         }
         _resetHandlers.Clear();
 
-        EventBus.Instance.Unsubscribe("Conversation_Ended", HandleConversationEnded);
+        EventBus.Instance.Unsubscribe(GameEvents.ConversationEnded, HandleConversationEnded);
     }
 
     private static bool ContainsEventName(List<string> events, string target)

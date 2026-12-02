@@ -15,9 +15,6 @@ public class ContactButtonHelper : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Explicitly assigns the contact name and binds click behavior before badge text objects are inspected.
-    /// </summary>
     public void Configure(string contactName)
     {
         _contactName = contactName;
@@ -39,10 +36,6 @@ public class ContactButtonHelper : MonoBehaviour
         return nameTmp != null ? nameTmp.text : string.Empty;
     }
 
-    /// <summary>
-    /// Sets the actions for the button when it is clicked: marks unread notifications as read,
-    /// opens the messaging tab, and loads the contact's messages and active narrative options.
-    /// </summary>
     private void SetButtonActions()
     {
         Button button = GetComponent<Button>();

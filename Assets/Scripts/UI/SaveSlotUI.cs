@@ -3,11 +3,6 @@ using UnityEngine.Events;
 using UnityEngine.UI;
 using TMPro;
 
-/// <summary>
-/// Controls a single save slot card in the Main Menu Save Selection UI.
-/// Displays "New Game" when the slot is empty or the active objective (and optional timestamp)
-/// when occupied, and routes slot selection and save deletion actions to SaveManager.
-/// </summary>
 public class SaveSlotUI : MonoBehaviour
 {
     [Header("Slot Configuration")]
@@ -91,18 +86,12 @@ public class SaveSlotUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Assigns the zero-based slot index at runtime and refreshes the visual state.
-    /// </summary>
     public void SetSlotIndex(int slotIndex)
     {
         _slotIndex = Mathf.Max(0, slotIndex);
         RefreshSlotView();
     }
 
-    /// <summary>
-    /// Queries SaveManager for this slot's metadata and updates all labels and Delete button visibility.
-    /// </summary>
     public void RefreshSlotView()
     {
         SaveSlotMetadata metadata = SaveManager.Instance != null
@@ -198,7 +187,7 @@ public class SaveSlotUI : MonoBehaviour
         }
 
         int day = Mathf.Max(1, metadata.currentDay);
-        string location = string.Equals(metadata.sceneName, "School", System.StringComparison.OrdinalIgnoreCase)
+        string location = string.Equals(metadata.sceneName, GameScenes.School, System.StringComparison.OrdinalIgnoreCase)
             ? "At School"
             : "At Home";
         return $"Day {day} - {location}";
@@ -281,10 +270,6 @@ public class SaveSlotUI : MonoBehaviour
         label.raycastTarget = false;
     }
 
-    /// <summary>
-    /// Invoked when the player clicks this save slot card.
-    /// Prompts for the protagonist name and starts a New Game if empty, or loads the saved game if occupied.
-    /// </summary>
     public void OnSlotClicked()
     {
         if (SaveManager.Instance == null)
@@ -311,10 +296,6 @@ public class SaveSlotUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Invoked when the player clicks the Delete button for this slot.
-    /// Deletes the save file on disk and immediately refreshes this card back to "New Game".
-    /// </summary>
     public void OnDeleteClicked()
     {
         if (SaveManager.Instance == null)
@@ -345,7 +326,6 @@ public class SaveSlotUI : MonoBehaviour
 
     private void HandleRuntimeSlotClick()
     {
-        // Prevent duplicate execution if OnSlotClicked was also wired manually in the Inspector OnClick list
         if (HasPersistentListener(_slotButton.onClick, this, nameof(OnSlotClicked)))
         {
             return;
@@ -356,7 +336,6 @@ public class SaveSlotUI : MonoBehaviour
 
     private void HandleRuntimeDeleteClick()
     {
-        // Prevent duplicate execution if OnDeleteClicked was also wired manually in the Inspector OnClick list
         if (HasPersistentListener(_deleteButton.onClick, this, nameof(OnDeleteClicked)))
         {
             return;

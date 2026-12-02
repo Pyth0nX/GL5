@@ -1,0 +1,175 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &7738321643761343850
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 95.50397
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 100.61023
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.27999997
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 18.705341
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -90
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 90
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_Name
+      value: HomeDoor
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_Layer
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      propertyPath: m_TagString
+      value: Interactable
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4871757253463382253}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 636729623385035429}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8793818882028157772}
+  m_SourcePrefab: {fileID: 100100000, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+--- !u!1 &7468484790867566651 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 771e915518f75474998f3d1a75be6fa3, type: 3}
+  m_PrefabInstance: {fileID: 7738321643761343850}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &4871757253463382253
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7468484790867566651}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.0043001636, y: 0.031737946, z: 0.053641476}
+  m_Center: {x: 0.000043363656, y: 0.00015132315, z: 0.027090844}
+--- !u!114 &636729623385035429
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7468484790867566651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fbcde2cd411ea345a74fc50907a2bd7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EventInteractable
+  _canInteract: 0
+  _interactMessage: Press [E] to leave.
+  _notAvailableMessage: Can't leave now
+  _interactableOutlines: []
+  _autoAddOutline: 1
+  _defaultOutlineColor: {r: 1, g: 0.85, b: 0.2, a: 1}
+  _defaultOutlineWidth: 2.5
+  _outlines:
+  - {fileID: 0}
+  _eventsToPublish:
+  - _eventName: OpenMap
+    _dataType: 0
+    _stringValue: 
+    _intValue: 0
+    _floatValue: 0
+    _boolValue: 0
+  _instantAction: 1
+  _enableEvents:
+  - D1_TutorialItemsPicked
+  - D2_Morning_End
+  - D3_Morning_End
+  - D4_Morning_End
+  - D5_Morning_End
+  _disableEvents:
+  - Start_Day1
+  - Start_Day2
+  - Start_Day3
+  - Start_Day4
+  - Start_Day5
+  _disabledEventsToPublish: []
+--- !u!114 &8793818882028157772
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7468484790867566651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 854604cdd6da22d498949cb0dbeab788, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InteractableOutline
+  _outlineColor: {r: 1, g: 0.36287084, b: 0.34528297, a: 1}
+  _outlineWidth: 10
+  _outlineMode: 4
+  _extrusionMode: 1
+  _includeChildren: 1
+  _customRenderers: []
+  _customOutlineShader: {fileID: 4800000, guid: adaf6a8d5e6e26b42abd2ce83dce5eea, type: 3}

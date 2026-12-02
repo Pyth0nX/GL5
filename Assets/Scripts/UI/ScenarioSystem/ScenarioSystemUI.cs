@@ -6,12 +6,6 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-/// <summary>
-/// Main controller for the ScenarioSystem XY flowchart Canvas.
-/// Renders the interactive 2D narrative decision tree across playthroughs,
-/// opens a centered 70% detail screen when clicking any node, hides unreached endings so total ending count stays secret,
-/// supports full XY drag-pan and scroll-wheel zoom, and prompts the player to start a new playthrough on close.
-/// </summary>
 public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
 {
     public static ScenarioSystemUI Instance { get; private set; }
@@ -38,10 +32,10 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
     [SerializeField] private List<ScenarioSituationImageEntry> _situationImages = new List<ScenarioSituationImageEntry>();
 
     [Header("Visual Palette Across Playthroughs")]
-    [SerializeField] private Color _backgroundColor = new Color(0.149f, 0.149f, 0.149f, 1f); // #262626
-    [SerializeField] private Color _takenArrowColor = new Color(0.96f, 0.82f, 0.34f, 1f);     // Bright Gold (Current Playthrough)
-    [SerializeField] private Color _previousRunArrowColor = new Color(0.58f, 0.50f, 0.85f, 0.88f); // Lavender (Previous Playthroughs)
-    [SerializeField] private Color _untakenArrowColor = new Color(0.45f, 0.45f, 0.50f, 0.58f);   // Muted Grey (Undiscovered)
+    [SerializeField] private Color _backgroundColor = new Color(0.149f, 0.149f, 0.149f, 1f);
+    [SerializeField] private Color _takenArrowColor = new Color(0.96f, 0.82f, 0.34f, 1f);
+    [SerializeField] private Color _previousRunArrowColor = new Color(0.58f, 0.50f, 0.85f, 0.88f);
+    [SerializeField] private Color _untakenArrowColor = new Color(0.45f, 0.45f, 0.50f, 0.58f);
     [SerializeField] private Color _dividerColor = new Color(0.85f, 0.85f, 0.88f, 0.55f);
 
     [Header("Custom Visual Sprites (Optional - falls back to procedural generation if null)")]
@@ -139,7 +133,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
 
         EnsureHierarchyBuilt();
 
-        // Guarantee the ScenarioSystem UI is deactivated by default during gameplay
         HideScenarioTree();
     }
 
@@ -151,15 +144,10 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         }
     }
 
-    /// <summary>
-    /// Activates the ScenarioSystem Canvas and populates the decision tree from the current campaign state.
-    /// Called exclusively during the Ending Sequence (or via debug test controls).
-    /// </summary>
     private void Update()
     {
         if (!IsVisible) return;
 
-        // Keep mouse cursor visible and unlocked while exploring the scenario flowchart
         if (Cursor.lockState != CursorLockMode.None)
         {
             Cursor.lockState = CursorLockMode.None;
@@ -169,14 +157,12 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             Cursor.visible = true;
         }
 
-        // Handle Escape in priority order: 70% detail modal -> replay prompt -> campaign replay prompt or close
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             HandleCloseOrBackRequested();
             return;
         }
 
-        // Allow keyboard WASD / Arrow XY panning and mouse-wheel zoom when no modal overlay is open
         bool modalOpen = IsAnyModalOpen();
         if (!modalOpen && Mouse.current != null)
         {
@@ -292,16 +278,11 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         }
     }
 
-    /// <summary>
-    /// Activates the ScenarioSystem Canvas and populates the decision tree from the current campaign state.
-    /// Freezes gameplay simulation and disables player movement/interactions while active.
-    /// </summary>
     public void ShowScenarioTree()
     {
         EnsureHierarchyBuilt();
         EnforceFullScreenLayout();
 
-        // 1. Freeze gameplay simulation while viewing the scenario tree
         if (!_hasCapturedTimeScale)
         {
             _previousTimeScale = Time.timeScale;
@@ -309,7 +290,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         }
         Time.timeScale = 0f;
 
-        // 2. Completely lock player movement, look, interact, and phone inputs
         if (InputManager.Instance != null)
         {
             InputManager.Instance.DisableMovementMap();
@@ -318,13 +298,12 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             InputManager.Instance.DisableMenuAction();
         }
 
-        PlayerController player = FindAnyObjectByType<PlayerController>(FindObjectsInactive.Include);
+        PlayerController player = PlayerController.Instance ?? FindAnyObjectByType<PlayerController>(FindObjectsInactive.Include);
         if (player != null)
         {
             player.StopMovementImmediately();
         }
 
-        // 3. Unlock and display mouse cursor for flowchart navigation
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
@@ -370,10 +349,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         }
     }
 
-    /// <summary>
-    /// Hides the ScenarioSystem summary screen and any open modal overlays,
-    /// restoring gameplay timeScale and player inputs according to the active UI state.
-    /// </summary>
     public void HideScenarioTree()
     {
         if (_detailModalUI != null)
@@ -390,7 +365,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             _panelRoot.SetActive(false);
         }
 
-        // 1. Restore simulation timeScale
         if (_hasCapturedTimeScale)
         {
             Time.timeScale = _previousTimeScale > 0f ? _previousTimeScale : 1f;
@@ -401,13 +375,9 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             Time.timeScale = 1f;
         }
 
-        // 2. Restore player gameplay inputs
         RestoreGameplayInputs();
     }
 
-    /// <summary>
-    /// Restores player movement and interaction maps based on the current UIManager UIState.
-    /// </summary>
     private void RestoreGameplayInputs()
     {
         if (UIManager.Instance == null)
@@ -490,9 +460,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         }
     }
 
-    /// <summary>
-    /// Allows configuring at runtime whether a specific NarrativeNode ID is included in the ScenarioSystem tree.
-    /// </summary>
     public void SetNodeShowInScenarioTree(int narrativeNodeId, bool show)
     {
         for (int i = 0; i < _nodeOverrides.Count; i++)
@@ -535,10 +502,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         };
     }
 
-    /// <summary>
-    /// Re-collects all decision data from DayManager, ReputationManager, DecisionDataManager, and MessagesManager
-    /// and reconstructs all nodes and directed connection arrows.
-    /// </summary>
     public void RebuildScenarioTree()
     {
         EnsureHierarchyBuilt();
@@ -549,7 +512,7 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             _scrollRect.horizontal = true;
             _scrollRect.vertical = true;
             _scrollRect.movementType = ScrollRect.MovementType.Elastic;
-            _scrollRect.scrollSensitivity = 0f; // Mouse wheel is dedicated to XY zoom
+            _scrollRect.scrollSensitivity = 0f;
         }
 
         ScenarioTreeModel model = ScenarioDataCollector.CollectTreeModel(_nodeOverrides);
@@ -577,7 +540,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         ScenarioGraphLayoutSettings layoutSettings = BuildLayoutSettings();
         Vector2 viewportSize = _viewportRect != null ? _viewportRect.rect.size : Vector2.zero;
 
-        // Compute organic 2D XY positions before instantiating nodes or connections
         ScenarioGraphLayoutResult layoutResult = ScenarioGraphLayoutSolver.ComputeLayout(
             storyColumns,
             hasEndings ? model.endingColumn : null,
@@ -593,7 +555,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         Dictionary<string, ScenarioNodeUI> spawnedNodesByKey = new Dictionary<string, ScenarioNodeUI>(System.StringComparer.Ordinal);
         List<ScenarioNodeUI> allSpawnedNodes = new List<ScenarioNodeUI>();
 
-        // 1. Spawn story decision nodes in XY space
         for (int colIdx = 0; colIdx < storyColumns.Count; colIdx++)
         {
             ScenarioColumnData colData = storyColumns[colIdx];
@@ -627,7 +588,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             CreateColumnHeaderLabel(colData, colSumX / count, colTopY + 30f);
         }
 
-        // 2. Vertical dashed separator before special Ending zone
         if (hasEndings)
         {
             DrawVerticalDashedDivider(layoutResult.dividerX, layoutResult.dividerMinY, layoutResult.dividerMaxY);
@@ -659,10 +619,8 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         // Force canvas transform update at 1x scale before computing connection anchors
         Canvas.ForceUpdateCanvases();
 
-        // 3. Draw directed XY connections (Undiscovered -> PreviousRun -> CurrentRun)
         DrawGraphEdges(model, allSpawnedNodes, spawnedNodesByKey);
 
-        // Restore active zoom scale
         if (_graphContentRect != null)
         {
             _graphContentRect.localScale = new Vector3(_currentZoom, _currentZoom, 1f);
@@ -673,7 +631,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
     {
         if (_connectionsLayerRect == null) return;
 
-        // Convert graph anchored Y (centered vertically inside _graphContentRect) to connections layer local coordinates
         const float dashHeight = 22f;
         const float gapHeight = 16f;
         const float dashWidth = 4f;
@@ -817,11 +774,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         }
     }
 
-    /// <summary>
-    /// Creates a UI directed arrow pointing from startPos to endPos inside _connectionsLayerRect.
-    /// Supports distinct single-piece custom arrow sprites for CurrentRun, PreviousRun, and Undiscovered paths,
-    /// falling back to _customTakenArrowSprite or the procedural 2-piece arrow when unassigned.
-    /// </summary>
     private void CreateDirectedArrow(
         Vector2 startPos,
         Vector2 endPos,
@@ -838,7 +790,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
 
         float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
 
-        // Resolve single custom arrow sprite according to the path state (points right / +X by default)
         Sprite customArrowSprite = null;
         bool isUsingFallbackTakenSprite = false;
 
@@ -873,7 +824,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
                 break;
         }
 
-        // If a single custom arrow sprite is available, instantiate 1 single GameObject for the entire arrow
         if (customArrowSprite != null)
         {
             string arrowName = visitState switch
@@ -919,16 +869,13 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             return;
         }
 
-        // Legacy / Procedural Fallback: 2-piece arrow (Shaft + Head)
         const float arrowHeadLength = 13f;
         const float arrowHeadWidth = 12f;
 
-        // Shorten shaft slightly so it meets the base of the triangular arrowhead cleanly
         float shaftLength = Mathf.Max(2f, fullDistance - (arrowHeadLength * 0.75f));
         Vector2 dir = delta / fullDistance;
         Vector2 shaftMidpoint = startPos + dir * (shaftLength * 0.5f);
 
-        // 1. Line shaft
         GameObject shaftObj = new GameObject("ArrowShaft", typeof(RectTransform), typeof(Image));
         shaftObj.transform.SetParent(_connectionsLayerRect, false);
         _spawnedGraphObjects.Add(shaftObj);
@@ -950,7 +897,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         shaftImg.color = color;
         shaftImg.raycastTarget = false;
 
-        // 2. Triangular arrowhead
         GameObject headObj = new GameObject("ArrowHead", typeof(RectTransform), typeof(Image));
         headObj.transform.SetParent(_connectionsLayerRect, false);
         _spawnedGraphObjects.Add(headObj);
@@ -1142,13 +1088,28 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         }
 
         HideScenarioTree();
+        if (Application.CanStreamedLevelBeLoaded(GameScenes.MainMenu))
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.ChangeScene(GameScenes.MainMenu);
+            }
+            else
+            {
+                UnityEngine.SceneManagement.SceneManager.LoadScene(GameScenes.MainMenu);
+            }
+            return;
+        }
+
+        SaveManager.ResetRuntimeGameplayManagers();
+        PlayerSpawnManager.Instance?.QueueSpawn(PlayerSpawnManager.SpawnerWakingUp);
         if (GameManager.Instance != null)
         {
-            GameManager.Instance.ChangeScene("MainMenu");
+            GameManager.Instance.ChangeScene(GameScenes.Home);
         }
         else
         {
-            UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+            UnityEngine.SceneManagement.SceneManager.LoadScene(GameScenes.Home);
         }
     }
 
@@ -1168,7 +1129,7 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         HideScenarioTree();
         SaveManager.ResetRuntimeGameplayManagers();
         PlayerSpawnManager.Instance?.QueueSpawn(PlayerSpawnManager.SpawnerWakingUp);
-        UnityEngine.SceneManagement.SceneManager.LoadScene("Home");
+        UnityEngine.SceneManagement.SceneManager.LoadScene(GameScenes.Home);
     }
 
     private void ShowReplayPromptModal()
@@ -1182,13 +1143,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         _replayPromptModalUI?.Hide();
     }
 
-    /// <summary>
-    /// Ensures the standalone Canvas and all child UI layers exist and are properly wired.
-    /// Safe to call both at runtime and from the Editor prefab builder.
-    /// </summary>
-    /// <summary>
-    /// Enforces that the canvas and panel stretch across 100% of the screen regardless of resolution or aspect ratio.
-    /// </summary>
     public void EnforceFullScreenLayout()
     {
         if (_canvas == null)
@@ -1280,7 +1234,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             return;
         }
 
-        // 1. Standalone Canvas configuration
         _canvas = GetComponent<Canvas>();
         if (_canvas == null)
         {
@@ -1314,7 +1267,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             gameObject.AddComponent<GraphicRaycaster>();
         }
 
-        // 2. If child hierarchy already exists (e.g., instantiated from ScenarioSystem.prefab), bind and return
         if (_panelRoot != null && _graphContentRect != null && _connectionsLayerRect != null && _nodesLayerRect != null)
         {
             _isHierarchyInitialized = true;
@@ -1333,7 +1285,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             return;
         }
 
-        // 3. Build clean, self-contained ScenarioSystem Canvas hierarchy matching ScenarioSystemConcept.png
         GameObject panelObj = new GameObject("ScenarioSystemPanel", typeof(RectTransform), typeof(Image));
         panelObj.transform.SetParent(transform, false);
         _panelRoot = panelObj;
@@ -1357,7 +1308,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         }
         panelBg.raycastTarget = true;
 
-        // Top Header Bar
         GameObject headerObj = new GameObject("HeaderBar", typeof(RectTransform), typeof(Image));
         headerObj.transform.SetParent(panelObj.transform, false);
         RectTransform headerRect = headerObj.GetComponent<RectTransform>();
@@ -1370,7 +1320,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         Image headerBg = headerObj.GetComponent<Image>();
         headerBg.color = new Color(0.11f, 0.11f, 0.11f, 0.96f);
 
-        // Header Summary Text
         GameObject summaryTextObj = new GameObject("HeaderSummaryText", typeof(RectTransform), typeof(TextMeshProUGUI));
         summaryTextObj.transform.SetParent(headerObj.transform, false);
         RectTransform summaryRect = summaryTextObj.GetComponent<RectTransform>();
@@ -1385,7 +1334,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         _headerSummaryText.alignment = TextAlignmentOptions.MidlineLeft;
         _headerSummaryText.text = "SCENARIO SYSTEM: NARRATIVE PATH SUMMARY";
 
-        // Header Action Buttons (Reset View, Main Menu, Close - no Option A mode toggle)
         _resetViewButton = CreateHeaderButton(
             headerObj.transform,
             "ResetViewButton",
@@ -1413,7 +1361,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             new Color(0.25f, 0.25f, 0.25f, 1f),
             out _);
 
-        // Scrollable Flowchart Viewport
         GameObject scrollObj = new GameObject("FlowchartScrollView", typeof(RectTransform), typeof(ScrollRect), typeof(Image), typeof(Mask));
         scrollObj.transform.SetParent(panelObj.transform, false);
         _viewportRect = scrollObj.GetComponent<RectTransform>();
@@ -1428,7 +1375,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         Mask viewportMask = scrollObj.GetComponent<Mask>();
         viewportMask.showMaskGraphic = true;
 
-        // Graph Content Container inside ScrollView
         GameObject contentObj = new GameObject("GraphContent", typeof(RectTransform));
         contentObj.transform.SetParent(scrollObj.transform, false);
         _graphContentRect = contentObj.GetComponent<RectTransform>();
@@ -1438,7 +1384,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         _graphContentRect.anchoredPosition = Vector2.zero;
         _graphContentRect.sizeDelta = new Vector2(3600f, 920f);
 
-        // Connections Layer (Rendered behind nodes)
         GameObject connectionsObj = new GameObject("ConnectionsLayer", typeof(RectTransform));
         connectionsObj.transform.SetParent(_graphContentRect, false);
         _connectionsLayerRect = connectionsObj.GetComponent<RectTransform>();
@@ -1447,7 +1392,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         _connectionsLayerRect.offsetMin = Vector2.zero;
         _connectionsLayerRect.offsetMax = Vector2.zero;
 
-        // Nodes Layer (Rendered in front of connections)
         GameObject nodesObj = new GameObject("NodesLayer", typeof(RectTransform));
         nodesObj.transform.SetParent(_graphContentRect, false);
         _nodesLayerRect = nodesObj.GetComponent<RectTransform>();
@@ -1475,7 +1419,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
     {
         if (_panelRoot == null) return;
 
-        // Ensure HeaderSummaryText never overlaps header buttons
         if (_headerSummaryText != null)
         {
             RectTransform summaryRect = _headerSummaryText.rectTransform;
@@ -1491,7 +1434,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             legacyTooltip.gameObject.SetActive(false);
         }
 
-        // Ensure compact Zoom + / - buttons exist next to Reset View
         Transform headerTransform = _panelRoot.transform.Find("HeaderBar");
         if (headerTransform != null)
         {
@@ -1532,7 +1474,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             }
         }
 
-        // Ensure 70% Detail Modal UI exists
         if (_detailModalUI == null)
         {
             _detailModalUI = _panelRoot.GetComponentInChildren<ScenarioNodeDetailModalUI>(true);
@@ -1545,7 +1486,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             _detailModalUI.EnsureBuilt(_panelRoot.transform);
         }
 
-        // Ensure Post-Campaign Replay Prompt Modal exists
         if (_replayPromptModalUI == null)
         {
             _replayPromptModalUI = _panelRoot.GetComponentInChildren<ScenarioReplayPromptModalUI>(true);
@@ -1573,7 +1513,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
             OnStartNewPlaythroughClicked,
             OnMainMenuClicked);
 
-        // Ensure bottom-left Path Legend exists
         if (_legendContainer == null && _viewportRect != null)
         {
             Transform existingLegend = _viewportRect.Find("PathLegend");
@@ -1657,9 +1596,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         }
     }
 
-    /// <summary>
-    /// Configures custom sprites for nodes at runtime, with fallback to procedural graphics if null.
-    /// </summary>
     public void SetCustomNodeSprites(Sprite taken, Sprite untaken = null, Sprite ending = null, Sprite hover = null)
     {
         _customTakenNodeSprite = taken;
@@ -1669,10 +1605,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         if (IsVisible) RebuildScenarioTree();
     }
 
-    /// <summary>
-    /// Configures custom single-piece arrow sprites for the flowchart connections:
-    /// current playthrough path, undiscovered ('???') paths, and previous playthrough paths.
-    /// </summary>
     public void SetCustomArrowSprites(Sprite takenArrow, Sprite untakenArrow = null, Sprite previousRunArrow = null)
     {
         _customTakenArrowSprite = takenArrow;
@@ -1681,9 +1613,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         if (IsVisible) RebuildScenarioTree();
     }
 
-    /// <summary>
-    /// Legacy method for configuring procedural 2-piece arrow sprites (head and shaft).
-    /// </summary>
     public void SetLegacyCustomArrowSprites(Sprite arrowHead, Sprite arrowShaft = null)
     {
         _customArrowHeadSprite = arrowHead;
@@ -1691,9 +1620,6 @@ public class ScenarioSystemUI : MonoBehaviour, IScrollHandler
         if (IsVisible) RebuildScenarioTree();
     }
 
-    /// <summary>
-    /// Configures a custom full-screen background sprite for the ScenarioSystem summary panel.
-    /// </summary>
     public void SetCustomBackgroundSprite(Sprite backgroundSprite)
     {
         _customBackgroundSprite = backgroundSprite;

@@ -21,10 +21,6 @@ public struct DialogueBoxStyle
     public bool italic;
 }
 
-/// <summary>
-/// Reusable ScriptableObject palette for DialogueManager.
-/// Allows configuring Narrator/Thought styles and per-NPC name-box colors in a single shared asset across scenes.
-/// </summary>
 [CreateAssetMenu(fileName = "DialogueVisualTheme", menuName = "Dialogue/Visual Theme")]
 public class DialogueVisualTheme : ScriptableObject
 {
@@ -90,15 +86,6 @@ public class DialogueVisualTheme : ScriptableObject
     }
 }
 
-/// <summary>
-/// Resolves and applies DialogueManager visual styles cleanly outside DialogueManager's flow control.
-/// Resolution priority for in-person speaker name-box colors:
-/// 1. Scene overrides on DialogueManager
-/// 2. Runtime per-NPC overrides registered by NPCData
-/// 3. Assigned DialogueVisualTheme ScriptableObject asset
-/// 4. Built-in default NPC color table (plus active player name alias)
-/// 5. Deterministic HSV hash fallback for any unlisted/future speaker
-/// </summary>
 public sealed class DialogueStyleResolver
 {
     public static readonly DialogueBoxStyle DefaultNarratorStyle = new DialogueBoxStyle
@@ -251,7 +238,6 @@ public sealed class DialogueStyleResolver
             return;
         }
 
-        // In-person dialogue: keep default box & text styling unchanged, varying only the speaker name box color.
         string formattedSpeaker = PlayerNameService.FormatText(rawSpeaker);
         Color nameBoxColor = ResolveInPersonNameBoxColor(formattedSpeaker, trimmedSpeaker, theme, sceneOverrides);
         DialogueBoxStyle inPersonStyle = new DialogueBoxStyle

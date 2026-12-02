@@ -70,19 +70,12 @@ public class ClassesManager : MonoBehaviour
         }   
     }
 
-    /// <summary>
-    /// Method to reset all the variables related to the timer
-    /// </summary>
     private void ResetTimer()
     {
         Activate(false);
         _currentTime = 0f;
     }
 
-    /// <summary>
-    /// Method to activate or deactivate the class timer
-    /// </summary>
-    /// <param name="activate"></param>
     public void Activate(bool activate)
     {
         _timerActive = activate;

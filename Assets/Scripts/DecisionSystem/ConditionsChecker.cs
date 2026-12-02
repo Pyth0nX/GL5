@@ -5,21 +5,21 @@ using UnityEngine.Events;
 
 public enum ComparisonOperator
 {
-    Equal = 0,              // Equal to (==)
-    NotEqual = 1,           // Not equal to (!=)
-    GreaterThan = 2,        // Greater than (>)
-    LessThan = 3,           // Less than (<)
-    GreaterThanOrEqual = 4, // Greater than or equal to (>=)
-    LessThanOrEqual = 5,    // Less than or equal to (<=)
-    Between = 6             // Between [value, maxValue] inclusive
+    Equal = 0,
+    NotEqual = 1,
+    GreaterThan = 2,
+    LessThan = 3,
+    GreaterThanOrEqual = 4,
+    LessThanOrEqual = 5,
+    Between = 6
 }
 
 [Serializable]
 public enum ConditionTargetType
 {
-    ReputationValue = 0, // Evaluates the numeric Reputation / Safety value
-    ReputationTier = 1,  // Evaluates the current qualitative category (VeryLow, Low, Neutral, High, VeryHigh)
-    DecisionVariable = 2 // Evaluates an integer variable by name in DecisionDataManager
+    ReputationValue = 0,
+    ReputationTier = 1,
+    DecisionVariable = 2
 }
 
 [Serializable]
@@ -59,27 +59,19 @@ public class EventCondition
     [Tooltip("Optional descriptive name to identify this rule in the Inspector.")]
     public string description;
 
-    // List of conditions that need to be met for the event to trigger
     [Header("List of conditions to trigger the event")]
     public List<Condition> possibleConditions = new List<Condition>();
 
-    // Event to trigger if all conditions are met
     [Header("List of triggered events in case all conditions met at once")]
     public List<EventTrigger> eventsToTrigger = new List<EventTrigger>();
 
     [Tooltip("If true, re-triggers whenever conditions are evaluated and satisfied.")]
     public bool repeatable = false;
 
-    // Flag to check if the event has already been triggered
     [HideInInspector]
     public bool alreadyTriggered = false;
 }
 
-/// <summary>
-/// Central condition evaluator for the decision and reputation system.
-/// Works both as a scene component (firing EventConditions reactively or on demand)
-/// and as a static engine reusable from NarrativeNode, Option, EventNodeUpdater, and ReputationWorldTrigger.
-/// </summary>
 public class ConditionsChecker : MonoBehaviour
 {
     [Header("Evaluation Settings")]
@@ -89,7 +81,6 @@ public class ConditionsChecker : MonoBehaviour
     [Tooltip("Automatically evaluates conditions whenever Reputation or a DecisionVariable changes.")]
     [SerializeField] private bool _autoCheckOnStateChange = true;
 
-    // List of event conditions to check
     [SerializeField]
     private List<EventCondition> eventConditions = new List<EventCondition>();
 
@@ -148,9 +139,6 @@ public class ConditionsChecker : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Evaluates all EventConditions configured on this component and executes their UnityEvents ordered by priority.
-    /// </summary>
     public void CheckConditions()
     {
         if (eventConditions == null) return;
@@ -171,9 +159,6 @@ public class ConditionsChecker : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Resets the alreadyTriggered flag for all rules on this component.
-    /// </summary>
     public void ResetTriggeredStates()
     {
         if (eventConditions == null) return;
@@ -187,7 +172,6 @@ public class ConditionsChecker : MonoBehaviour
     {
         if (triggers == null || triggers.Count == 0) return;
 
-        // Copy ordered by descending priority (higher priority first) preserving relative order
         List<EventTrigger> ordered = new List<EventTrigger>(triggers);
         ordered.Sort((a, b) => b.priority.CompareTo(a.priority));
 
@@ -207,11 +191,6 @@ public class ConditionsChecker : MonoBehaviour
         return IsValueComparisonMet(decisionValue, comparisonOperator, value, maxValue);
     }
 
-    #region Static Evaluation Engine (Shared by NarrativeNodes, Options & World Triggers)
-
-    /// <summary>
-    /// Evaluates a list of conditions (logical AND). Returns true if the list is null or empty.
-    /// </summary>
     public static bool AreConditionsMet(IList<Condition> conditions)
     {
         if (conditions == null || conditions.Count == 0)
@@ -230,9 +209,6 @@ public class ConditionsChecker : MonoBehaviour
         return true;
     }
 
-    /// <summary>
-    /// Evaluates a single condition against the current state of ReputationManager or DecisionDataManager.
-    /// </summary>
     public static bool EvaluateCondition(Condition condition)
     {
         switch (condition.targetType)
@@ -283,9 +259,6 @@ public class ConditionsChecker : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Performs mathematical comparison (including inclusive range checks with Between).
-    /// </summary>
     public static bool IsValueComparisonMet(int currentValue, ComparisonOperator comparisonOperator, int value, int maxValue = 0)
     {
         switch (comparisonOperator)
@@ -313,5 +286,4 @@ public class ConditionsChecker : MonoBehaviour
         }
     }
 
-    #endregion
 }

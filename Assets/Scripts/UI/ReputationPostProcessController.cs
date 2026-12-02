@@ -4,10 +4,6 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Customizable post-processing parameters for a single ReputationTier state.
-/// Exposed in the Unity Inspector with sliders so designers can balance aesthetics without editing code.
-/// </summary>
 [Serializable]
 public struct ReputationTierVisualPreset
 {
@@ -90,9 +86,6 @@ public struct ReputationTierVisualPreset
         };
     }
 
-    /// <summary>
-    /// Smoothly interpolates between two visual presets using an evaluated curve factor.
-    /// </summary>
     public static ReputationTierVisualPreset Lerp(
         in ReputationTierVisualPreset from,
         in ReputationTierVisualPreset to,
@@ -108,9 +101,6 @@ public struct ReputationTierVisualPreset
         };
     }
 
-    /// <summary>
-    /// Checks whether two visual presets have effectively identical parameter values.
-    /// </summary>
     public bool ApproximatelyEquals(in ReputationTierVisualPreset other)
     {
         const float epsilon = 0.0005f;
@@ -125,11 +115,6 @@ public struct ReputationTierVisualPreset
     }
 }
 
-/// <summary>
-/// Modular, weakly-coupled URP post-processing controller that applies visual feedback
-/// (Vignette and Color Adjustments) based on the current 5-level ReputationTier.
-/// Safe to disable or remove at any time without affecting ReputationManager or core UI systems.
-/// </summary>
 [DisallowMultipleComponent]
 public class ReputationPostProcessController : MonoBehaviour
 {
@@ -193,18 +178,12 @@ public class ReputationPostProcessController : MonoBehaviour
     private bool _isInitialized = false;
     private bool _loggedMissingVolumeWarning = false;
 
-    /// <summary>
-    /// Gets or sets whether the reputation post-processing visual feedback is enabled at runtime.
-    /// </summary>
     public bool EnableVisualFeedback
     {
         get => _enableVisualFeedback;
         set => SetVisualFeedbackEnabled(value);
     }
 
-    /// <summary>
-    /// Current target tier driving the post-processing controller.
-    /// </summary>
     public ReputationTier ActiveTargetTier => _activeTargetTier;
 
     private void Awake()
@@ -274,7 +253,6 @@ public class ReputationPostProcessController : MonoBehaviour
         }
         else
         {
-            // Live Inspector slider balancing: update target and apply directly if idle
             _targetVisualState = GetPresetForTier(_activeTargetTier);
             if (!_isTransitioning)
             {
@@ -291,7 +269,6 @@ public class ReputationPostProcessController : MonoBehaviour
             return;
         }
 
-        // Re-check weak binding if ReputationManager was initialized after this component
         if (_boundReputationManager == null)
         {
             TryBindToReputationManager();
@@ -312,9 +289,6 @@ public class ReputationPostProcessController : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Enables or disables the post-processing visual feedback smoothly at runtime.
-    /// </summary>
     public void SetVisualFeedbackEnabled(bool isEnabled)
     {
         _enableVisualFeedback = isEnabled;
@@ -324,25 +298,16 @@ public class ReputationPostProcessController : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Flips the runtime visual feedback toggle on or off.
-    /// </summary>
     public void ToggleVisualFeedback()
     {
         SetVisualFeedbackEnabled(!_enableVisualFeedback);
     }
 
-    /// <summary>
-    /// Public listener compatible with UnityEvent&lt;ReputationTier&gt; for optional Inspector wiring.
-    /// </summary>
     public void OnReputationTierChanged(ReputationTier newTier)
     {
         HandleReputationTierChanged(newTier);
     }
 
-    /// <summary>
-    /// Returns the configured visual preset corresponding to the specified tier.
-    /// </summary>
     public ReputationTierVisualPreset GetPresetForTier(ReputationTier tier)
     {
         return tier switch
@@ -420,7 +385,6 @@ public class ReputationPostProcessController : MonoBehaviour
             return;
         }
 
-        // Use FindAnyObjectByType instead of ReputationManager.Instance to avoid spawning a manager if deleted
         ReputationManager foundManager = FindAnyObjectByType<ReputationManager>(FindObjectsInactive.Include);
         if (foundManager == null)
         {
@@ -594,7 +558,6 @@ public class ReputationPostProcessController : MonoBehaviour
         }
     }
 
-    #region Inspector Debug Helpers
     [ContextMenu("Debug: Preview VeryLow")]
     private void DebugPreviewVeryLow()
     {
@@ -641,5 +604,4 @@ public class ReputationPostProcessController : MonoBehaviour
         _usePreviewTier = false;
         if (Application.isPlaying) SyncTargetTier(immediate: false);
     }
-    #endregion
 }

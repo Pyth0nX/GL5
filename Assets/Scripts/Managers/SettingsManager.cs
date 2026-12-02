@@ -1,11 +1,6 @@
 using System;
 using UnityEngine;
 
-/// <summary>
-/// Central manager for game settings (Audio volumes and Camera sensitivity).
-/// Automatically persists preferences via PlayerPrefs and applies changes
-/// across systems (AudioManager, PlayerController, AudioListener) using weak coupling and events.
-/// </summary>
 public class SettingsManager : MonoBehaviour
 {
     public const string PrefKeyCameraSensitivity = "Setting_CameraSensitivity";

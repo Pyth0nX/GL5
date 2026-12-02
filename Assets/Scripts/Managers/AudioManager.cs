@@ -38,14 +38,12 @@ public class AudioManager : MonoBehaviour
         }
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        // Subscribe to events to listen to changes in the music or to play SFX sounds
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Subscribe<string>("PlaySFX", PlaySFXSound);
-            EventBus.Instance.Subscribe<string>("ChangeMusic", ChangeMusic);
+            EventBus.Instance.Subscribe<string>(GameEvents.PlaySfx, PlaySFXSound);
+            EventBus.Instance.Subscribe<string>(GameEvents.ChangeMusic, ChangeMusic);
         }
 
         if (SettingsManager.Instance != null)
@@ -61,6 +59,20 @@ public class AudioManager : MonoBehaviour
         {
             _musicSource.clip = _bgMusics["Menu"];
             _musicSource.Play();
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (EventBus.Instance != null)
+        {
+            EventBus.Instance.Unsubscribe<string>(GameEvents.PlaySfx, PlaySFXSound);
+            EventBus.Instance.Unsubscribe<string>(GameEvents.ChangeMusic, ChangeMusic);
+        }
+
+        if (Instance == this)
+        {
+            Instance = null;
         }
     }
 

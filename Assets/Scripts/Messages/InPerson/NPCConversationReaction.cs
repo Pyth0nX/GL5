@@ -2,12 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Scalable Animator and facing-orientation controller for single or multi-NPC encounters.
-/// Listens to an <see cref="NPCData"/> interaction lifecycle, fires Animator triggers on all
-/// participating characters, smoothly turns them toward the player, and restores their
-/// initial transforms and idle animations when the conversation ends.
-/// </summary>
 [DisallowMultipleComponent]
 public class NPCConversationReaction : MonoBehaviour
 {
@@ -299,10 +293,6 @@ public class NPCConversationReaction : MonoBehaviour
         _poseCoroutine = StartCoroutine(routine);
     }
 
-    /// <summary>
-    /// Updates the stored resting local pose for a participant when another component
-    /// (such as EncounterDoorBlocker) relocates them aside or resets them for a new day.
-    /// </summary>
     public void UpdateParticipantRestingPose(Transform participantRoot, Vector3 localPosition, Quaternion? localRotation = null)
     {
         if (participantRoot == null)

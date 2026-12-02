@@ -2,12 +2,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Controls the centered 70%-screen node inspection modal displayed when clicking a node
-/// in the ScenarioSystem XY flowchart.
-/// Layout: left panel shows a representative situation image (or clean placeholder),
-/// right panel shows the situation title, choice status subtitle, and scrollable description.
-/// </summary>
 public class ScenarioNodeDetailModalUI : MonoBehaviour
 {
     private RectTransform _backdropRect;
@@ -32,10 +26,6 @@ public class ScenarioNodeDetailModalUI : MonoBehaviour
 
     public bool IsOpen => gameObject != null && gameObject.activeSelf;
 
-    /// <summary>
-    /// Ensures the modal UI hierarchy exists and is stretched cleanly over the ScenarioSystem root.
-    /// Safe to invoke both at runtime and from Editor prefab builders.
-    /// </summary>
     public void EnsureBuilt(Transform parent)
     {
         if (parent != null && transform.parent != parent)
@@ -53,7 +43,6 @@ public class ScenarioNodeDetailModalUI : MonoBehaviour
             ScenarioVisualTheme.BackdropColor,
             Hide);
 
-        // Centered 70% x 70% modal card (anchors 0.15 -> 0.85 on both axes)
         _cardRect = ScenarioUiFactory.CreateRoundedCard(
             transform,
             "DetailCard",
@@ -65,7 +54,6 @@ public class ScenarioNodeDetailModalUI : MonoBehaviour
             out _cardBackground,
             out _cardOutline);
 
-        // Left Situation Image Panel (normalized 4%..43% horizontal, 8%..90% vertical)
         RectTransform frameRect = ScenarioUiFactory.CreateRoundedCard(
             _cardRect,
             "ImageFrame",
@@ -90,7 +78,6 @@ public class ScenarioNodeDetailModalUI : MonoBehaviour
         _situationImage.preserveAspect = true;
         _situationImage.raycastTarget = false;
 
-        // Clean fallback placeholder inside ImageFrame when no situation sprite is assigned yet
         _placeholderGroup = new GameObject("PlaceholderOverlay", typeof(RectTransform));
         _placeholderGroup.transform.SetParent(frameRect, false);
         RectTransform phRect = _placeholderGroup.GetComponent<RectTransform>();
@@ -114,7 +101,6 @@ public class ScenarioNodeDetailModalUI : MonoBehaviour
         _placeholderText.textWrappingMode = TextWrappingModes.Normal;
         _placeholderText.raycastTarget = false;
 
-        // Right Content Column (normalized 46%..95% horizontal, 8%..90% vertical)
         GameObject rightColObj = new GameObject("RightContent", typeof(RectTransform));
         rightColObj.transform.SetParent(_cardRect, false);
         RectTransform rightRect = rightColObj.GetComponent<RectTransform>();
@@ -123,10 +109,8 @@ public class ScenarioNodeDetailModalUI : MonoBehaviour
         rightRect.offsetMin = Vector2.zero;
         rightRect.offsetMax = Vector2.zero;
 
-        // Top-right Close button inside card (kept clear of title text)
         _closeButton = CreateCloseButton(_cardRect);
 
-        // Situation Title (top of right column, leaves right margin for X button)
         GameObject titleObj = new GameObject("SituationTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
         titleObj.transform.SetParent(rightColObj.transform, false);
         RectTransform titleRect = titleObj.GetComponent<RectTransform>();
@@ -144,7 +128,6 @@ public class ScenarioNodeDetailModalUI : MonoBehaviour
         _titleText.overflowMode = TextOverflowModes.Ellipsis;
         _titleText.raycastTarget = false;
 
-        // Choice + Playthrough Status Subtitle
         GameObject subtitleObj = new GameObject("StatusSubtitle", typeof(RectTransform), typeof(TextMeshProUGUI));
         subtitleObj.transform.SetParent(rightColObj.transform, false);
         RectTransform subRect = subtitleObj.GetComponent<RectTransform>();
@@ -161,7 +144,6 @@ public class ScenarioNodeDetailModalUI : MonoBehaviour
         _statusSubtitleText.textWrappingMode = TextWrappingModes.Normal;
         _statusSubtitleText.raycastTarget = false;
 
-        // Accent horizontal divider
         GameObject dividerObj = new GameObject("Divider", typeof(RectTransform), typeof(Image));
         dividerObj.transform.SetParent(rightColObj.transform, false);
         RectTransform divRect = dividerObj.GetComponent<RectTransform>();
@@ -173,7 +155,6 @@ public class ScenarioNodeDetailModalUI : MonoBehaviour
         _dividerImage.color = new Color(1f, 1f, 1f, 0.18f);
         _dividerImage.raycastTarget = false;
 
-        // Scrollable Annotation Description
         GameObject scrollObj = new GameObject(
             "DescriptionScroll",
             typeof(RectTransform),
@@ -233,9 +214,6 @@ public class ScenarioNodeDetailModalUI : MonoBehaviour
         Hide();
     }
 
-    /// <summary>
-    /// Populates and reveals the 70% detail modal for the clicked scenario node.
-    /// </summary>
     public void ShowForNode(ScenarioOptionNodeData data, Sprite resolvedSituationSprite)
     {
         if (data == null)

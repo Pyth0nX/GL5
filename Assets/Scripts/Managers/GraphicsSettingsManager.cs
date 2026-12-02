@@ -3,11 +3,6 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-/// <summary>
-/// Manages the project's graphics quality levels (Low, Medium, High).
-/// Reads profiles configured in QualitySettings.names, applies the selected level
-/// via QualitySettings.SetQualityLevel, and persists the preference in PlayerPrefs.
-/// </summary>
 public class GraphicsSettingsManager : MonoBehaviour
 {
     public const string PrefKeyQualityLevel = "Setting_GraphicsQualityLevel";
@@ -22,19 +17,10 @@ public class GraphicsSettingsManager : MonoBehaviour
 
     private CharacterPerformanceOptimizer _performanceOptimizer;
 
-    /// <summary>
-    /// Currently active graphics quality index.
-    /// </summary>
     public int CurrentQualityIndex { get; private set; }
 
-    /// <summary>
-    /// Level names configured in ProjectSettings/QualitySettings.
-    /// </summary>
     public string[] AvailableQualityNames => QualitySettings.names;
 
-    /// <summary>
-    /// Event invoked whenever the graphics quality level changes.
-    /// </summary>
     public event Action<int> OnQualityLevelChanged;
 
     private void Awake()
@@ -80,10 +66,6 @@ public class GraphicsSettingsManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Loads the saved preference from PlayerPrefs (or the default "Medium" level)
-    /// and applies it immediately on game startup.
-    /// </summary>
     public void LoadAndApplySavedQuality()
     {
         string[] names = QualitySettings.names;
@@ -100,11 +82,6 @@ public class GraphicsSettingsManager : MonoBehaviour
         ApplyQualityLevel(clampedIndex, savePreference: !PlayerPrefs.HasKey(PrefKeyQualityLevel));
     }
 
-    /// <summary>
-    /// Changes the graphics quality level, applies expensive runtime changes,
-    /// and saves the player's selection to PlayerPrefs.
-    /// </summary>
-    /// <param name="index">Level index within QualitySettings.names.</param>
     public void SetQualityLevel(int index)
     {
         string[] names = QualitySettings.names;
@@ -117,10 +94,6 @@ public class GraphicsSettingsManager : MonoBehaviour
         ApplyQualityLevel(clampedIndex, savePreference: true);
     }
 
-    /// <summary>
-    /// Populates a TMP_Dropdown with the levels from QualitySettings.names and syncs it
-    /// with the active level without firing redundant notifications.
-    /// </summary>
     public void PopulateDropdown(TMP_Dropdown dropdown)
     {
         if (dropdown == null)
@@ -144,10 +117,6 @@ public class GraphicsSettingsManager : MonoBehaviour
         dropdown.RefreshShownValue();
     }
 
-    /// <summary>
-    /// Binds a TMP_Dropdown directly to this manager to populate its options
-    /// and listen for user selection changes.
-    /// </summary>
     public void BindDropdown(TMP_Dropdown dropdown)
     {
         if (dropdown == null)
@@ -162,7 +131,7 @@ public class GraphicsSettingsManager : MonoBehaviour
 
     private void ApplyQualityLevel(int index, bool savePreference)
     {
-        // applyExpensiveChanges = true ensures the URP asset, shadows, MSAA, and mipmaps update
+        // Pass true so URP asset settings, shadows, MSAA, and mipmaps rebuild immediately.
         QualitySettings.SetQualityLevel(index, true);
         QualitySettings.vSyncCount = 1;
         CurrentQualityIndex = index;

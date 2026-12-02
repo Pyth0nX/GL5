@@ -2,10 +2,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Controls the olive-green hover annotation box displayed when the player hovers over a node
-/// in the ScenarioSystem flowchart. Shows detailed decision context for taken nodes and "???" for untaken nodes.
-/// </summary>
 public class ScenarioAnnotationTooltipUI : MonoBehaviour
 {
     [SerializeField] private RectTransform _rootRect;
@@ -20,7 +16,6 @@ public class ScenarioAnnotationTooltipUI : MonoBehaviour
     [Tooltip("If true, retains the olive-green tint even when a custom sprite is assigned. If false, uses Color.white for custom sprite art.")]
     [SerializeField] private bool _useCustomSpriteColor = false;
 
-    // Olive-green color matching ScenarioSystemConcept.png (#A6AC42)
     private static readonly Color TooltipOliveColor = new Color(0.651f, 0.675f, 0.259f, 0.98f);
 
     private void Awake()
@@ -29,9 +24,6 @@ public class ScenarioAnnotationTooltipUI : MonoBehaviour
         HideImmediate();
     }
 
-    /// <summary>
-    /// Ensures all internal UI references are bound and styled according to the concept visual design.
-    /// </summary>
     public void ConfigureReferences(
         RectTransform rootRect,
         Image backgroundImage,
@@ -94,9 +86,6 @@ public class ScenarioAnnotationTooltipUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Displays the annotation box anchored near the hovered node, automatically clamping it inside the viewport.
-    /// </summary>
     public void ShowForNode(ScenarioNodeUI nodeUI, RectTransform viewportContainer)
     {
         if (nodeUI == null || nodeUI.NodeData == null)
@@ -116,7 +105,6 @@ public class ScenarioAnnotationTooltipUI : MonoBehaviour
             _annotationText.fontSize = data.isTaken ? 15f : 20f;
         }
 
-        // Adapt tooltip box size to matched concept proportions (square-ish rounded note card)
         Vector2 boxSize = data.isTaken ? new Vector2(235f, 185f) : new Vector2(180f, 155f);
         if (_rootRect != null)
         {
@@ -134,9 +122,6 @@ public class ScenarioAnnotationTooltipUI : MonoBehaviour
         PositionNearNode(nodeUI.RectTransform, viewportContainer, boxSize);
     }
 
-    /// <summary>
-    /// Hides the annotation box immediately when the pointer exits a node.
-    /// </summary>
     public void HideImmediate()
     {
         if (_canvasGroup != null)
@@ -157,24 +142,20 @@ public class ScenarioAnnotationTooltipUI : MonoBehaviour
             return;
         }
 
-        // Convert the node's world position into the tooltip parent container's local space
         Vector3 nodeWorldPos = nodeRect.TransformPoint(nodeRect.rect.center);
         Vector2 localNodeCenter = containerRect.InverseTransformPoint(nodeWorldPos);
 
-        // Place the note slightly overlapping the bottom-left or top-left corner of the node, matching ScenarioSystemConcept.png
         Vector2 offset = new Vector2(-boxSize.x * 0.35f, -nodeRect.rect.height * 0.45f - boxSize.y * 0.45f);
         Vector2 targetCenter = localNodeCenter + offset;
 
         Rect bounds = containerRect.rect;
         float padding = 18f;
 
-        // If placing below goes beneath the bottom edge of the viewport, place above-left of the node instead (like the top note in Concept)
         if (targetCenter.y - (boxSize.y * 0.5f) < bounds.yMin + padding)
         {
             targetCenter.y = localNodeCenter.y + (nodeRect.rect.height * 0.45f) + (boxSize.y * 0.45f);
         }
 
-        // Clamp horizontally and vertically inside the visible viewport
         float minX = bounds.xMin + (boxSize.x * 0.5f) + padding;
         float maxX = bounds.xMax - (boxSize.x * 0.5f) - padding;
         float minY = bounds.yMin + (boxSize.y * 0.5f) + padding;

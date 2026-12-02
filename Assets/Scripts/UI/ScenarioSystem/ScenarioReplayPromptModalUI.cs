@@ -3,11 +3,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Post-campaign confirmation prompt displayed when closing the ScenarioSystem after completing
-/// an ending, allowing the player to start a new playthrough in the same save slot, return to
-/// Main Menu, or continue inspecting the flowchart.
-/// </summary>
 public class ScenarioReplayPromptModalUI : MonoBehaviour
 {
     private UnityEngine.UI.Outline _cardOutline;
@@ -18,9 +13,6 @@ public class ScenarioReplayPromptModalUI : MonoBehaviour
 
     public bool IsOpen => gameObject != null && gameObject.activeSelf;
 
-    /// <summary>
-    /// Builds the prompt card hierarchy once and binds caller callbacks.
-    /// </summary>
     public void EnsureBuilt(
         Transform parent,
         Color accentColor,

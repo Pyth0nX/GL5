@@ -5,10 +5,6 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Guards and repairs UnityEngine.UI.Selectable's internal static registry (s_Selectables / s_SelectableCount)
-/// when assembly reloads, prefab stage cleanups, or Play Mode transitions leave m_EnableCalled / count out of sync.
-/// </summary>
 public static class SelectableRegistrySanitizer
 {
     private static readonly FieldInfo s_SelectablesField;
@@ -40,9 +36,6 @@ public static class SelectableRegistrySanitizer
         }
     }
 
-    /// <summary>
-    /// Checks whether Selectable's static registry array or per-instance indices are out of sync.
-    /// </summary>
     public static bool IsRegistryCorrupted()
     {
         if (!s_reflectionReady)
@@ -83,10 +76,6 @@ public static class SelectableRegistrySanitizer
         }
     }
 
-    /// <summary>
-    /// Rebuilds Selectable.s_Selectables and synchronizes m_CurrentIndex / m_EnableCalled for all live Selectables.
-    /// Returns true if a rebuild was performed.
-    /// </summary>
     public static bool RebuildRegistryIfNeeded(bool forceRebuild = false, string reason = null)
     {
         if (!s_reflectionReady)

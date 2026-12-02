@@ -6,21 +6,21 @@ using System.Collections.Generic;
 public class Objective
 {
     [SerializeField]
-    private int id; // Unique identifier for the objective
+    private int id;
     [SerializeField]
-    private int nextObjectiveId = -1; // Unique identifier for the objective
+    private int nextObjectiveId = -1;
     [SerializeField]
-    private string description; // The text shown in the UI
+    private string description;
     [SerializeField]
-    private bool isActive = true; // if the objective is active from the begining
+    private bool isActive = true;
     [SerializeField]
-    private int targetCount; // Number of times the event needs to happen
+    private int targetCount;
     [SerializeField]
-    private string eventToListen; // Event name to listen for progress
+    private string eventToListen;
     [SerializeField]
-    private string eventToActivate; // Event name to listen for to activate the objective
+    private string eventToActivate;
     [SerializeField]
-    private string eventOnComplete; // Event name to fire when completed
+    private string eventOnComplete;
 
     public bool IsActive() { return isActive; }
 

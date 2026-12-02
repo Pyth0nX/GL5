@@ -1,10 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Keeps the Main Menu background stretched across the full viewport while scaling
-/// the 16:9 foreground content container uniformly so every menu element maintains
-/// the exact same screen proportions without clipping across all resolutions and aspect ratios.
-/// </summary>
 [ExecuteAlways]
 [DisallowMultipleComponent]
 [RequireComponent(typeof(RectTransform))]
@@ -88,10 +83,6 @@ public class MainMenuResponsiveLayout : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Stretches the menu root and background across the full screen and scales the foreground
-    /// container uniformly to fit within the available viewport dimensions.
-    /// </summary>
     public void ApplyResponsiveLayout()
     {
         CacheReferences();

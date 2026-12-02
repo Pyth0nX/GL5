@@ -1,9 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Configuration parameters passed to ScenarioGraphLayoutSolver for computing XY coordinates.
-/// </summary>
 public struct ScenarioGraphLayoutSettings
 {
     public Vector2 decisionNodeSize;
@@ -13,9 +10,6 @@ public struct ScenarioGraphLayoutSettings
     public float verticalNodeSpacing;
 }
 
-/// <summary>
-/// Computed layout metrics returned by ScenarioGraphLayoutSolver.
-/// </summary>
 public struct ScenarioGraphLayoutResult
 {
     public float dividerX;
@@ -24,10 +18,6 @@ public struct ScenarioGraphLayoutResult
     public Vector2 contentSize;
 }
 
-/// <summary>
-/// Computes organic 2D XY node positions, overlap resolution, divider placement,
-/// and scrollable canvas bounds for the ScenarioSystem flowchart.
-/// </summary>
 public static class ScenarioGraphLayoutSolver
 {
     private const float LeftMarginX = 190f;
@@ -40,9 +30,6 @@ public static class ScenarioGraphLayoutSolver
         0f, 55f, -35f, 80f, -65f, 45f, -45f, 95f, -95f, 65f, -55f, 75f, -40f, 30f
     };
 
-    /// <summary>
-    /// Returns the display box size for a given scenario node based on its role and discovery state.
-    /// </summary>
     public static Vector2 GetNodeBoxSize(
         ScenarioOptionNodeData nodeData,
         bool isEndingCol,
@@ -62,10 +49,6 @@ public static class ScenarioGraphLayoutSolver
         return settings.decisionNodeSize;
     }
 
-    /// <summary>
-    /// Computes deterministic 2D XY positions for story columns and endings, resolving overlaps
-    /// and calculating the vertical divider and total ScrollRect content dimensions.
-    /// </summary>
     public static ScenarioGraphLayoutResult ComputeLayout(
         List<ScenarioColumnData> storyColumns,
         ScenarioColumnData endingColumn,
@@ -141,7 +124,6 @@ public static class ScenarioGraphLayoutSolver
             float stageCenterY = Mathf.Clamp(runningBranchY + waveY * 0.45f, -320f, 320f);
             if (onlyPreviousRunInCol && colData.narrativeNodeId == SkippedLeakChoiceNodeId)
             {
-                // Push skipped leaked-photo crisis visibly lower off the Safe branch
                 stageCenterY = Mathf.Clamp(runningBranchY - 220f, -420f, 240f);
             }
 

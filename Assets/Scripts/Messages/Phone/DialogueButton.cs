@@ -6,13 +6,6 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-/// <summary>
-/// Manages the bottom interactive bar inside the phone Messaging screen:
-/// - Mode A (Free Text): fixed-size scrollable multi-line TMP_InputField + SEND button that classifies
-///   English replies into Safe (0), Neutral (1), or Risky (2) branches.
-/// - Mode B (Two Options): two compact choice buttons replacing the input bar for lore/standard turns.
-/// - Blocked Send: clicking SEND or pressing Enter outside Mode A triggers a random inner monologue.
-/// </summary>
 public class DialogueButton : MonoBehaviour
 {
     private const float NpcMessageDelaySeconds = 1.0f;
@@ -179,10 +172,16 @@ public class DialogueButton : MonoBehaviour
 
         if (!string.Equals(_activeContactName, currentContactName, StringComparison.OrdinalIgnoreCase))
         {
+            string previousContactName = _activeContactName;
             _activeContactName = currentContactName;
             _timer = 0f;
             _isWaitingForFreeText = false;
             _isWaitingForTwoOptions = false;
+
+            if (!string.IsNullOrEmpty(previousContactName))
+            {
+                MessagesManager.Instance?.SchedulePendingNpcDeliveryIfLeftChat(previousContactName);
+            }
 
             if (_inputField != null)
             {
@@ -284,7 +283,6 @@ public class DialogueButton : MonoBehaviour
             return;
         }
 
-        // All dialogue lines in currentNode have played and finished animating.
         if (!currentNode.HasOptions())
         {
             _isWaitingForFreeText = false;
@@ -311,7 +309,6 @@ public class DialogueButton : MonoBehaviour
         }
         else
         {
-            // DecisionOverlay: hand over to DecissionsUI via OptionsChanger
             _isWaitingForFreeText = false;
             _isWaitingForTwoOptions = false;
             _timer = 0f;
@@ -440,7 +437,6 @@ public class DialogueButton : MonoBehaviour
             return;
         }
 
-        // If sending is not currently allowed (not the player's Mode A turn), trigger an inner monologue.
         if (!CanSendFreeTextNow())
         {
             TriggerBlockedSendMonologue();
@@ -809,7 +805,6 @@ public class DialogueButton : MonoBehaviour
             return false;
         }
 
-        // Only display keyboard tutorial hint during Day 1 initial tutorial messages.
         if (DayManager.Instance != null && DayManager.Instance.GetCurrentDay() > 1)
         {
             return false;
@@ -967,7 +962,6 @@ public class DialogueButton : MonoBehaviour
 
     private void OnInputValueChanged(string value)
     {
-        // Keep the Free-Text attention pulse running even while typing or editing text.
     }
 
     private void StartFreeTextAttentionPulse()
@@ -1313,7 +1307,6 @@ public class DialogueButton : MonoBehaviour
         containerRect.offsetMin = Vector2.zero;
         containerRect.offsetMax = Vector2.zero;
 
-        // Fixed-size multi-line scrollable input box (224x62) on the left
         GameObject inputGO = new GameObject(
             "MessageInputField",
             typeof(RectTransform),
@@ -1343,7 +1336,6 @@ public class DialogueButton : MonoBehaviour
         _inputOutline.effectColor = InputBlockedBorderColor;
         _inputOutline.effectDistance = InputDefaultOutlineDistance;
 
-        // Text Area with RectMask2D so long messages wrap and scroll inside the fixed dimensions
         GameObject textAreaGO = new GameObject("Text Area", typeof(RectTransform), typeof(RectMask2D));
         textAreaGO.layer = gameObject.layer;
         textAreaGO.transform.SetParent(inputGO.transform, false);
@@ -1394,7 +1386,6 @@ public class DialogueButton : MonoBehaviour
         _inputField.onValueChanged.AddListener(OnInputValueChanged);
         ApplyInputTypographyAndViewport();
 
-        // SEND button (80x58) on the right
         GameObject sendGO = new GameObject(
             "SendButton",
             typeof(RectTransform),

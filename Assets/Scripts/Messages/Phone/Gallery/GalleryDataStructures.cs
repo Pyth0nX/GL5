@@ -1,25 +1,16 @@
 using System;
 using UnityEngine;
 
-/// <summary>
-/// Visual styles available for the highlight border (hover/selection) on Gallery thumbnails.
-/// </summary>
 [Serializable]
 public enum GalleryBorderStyle
 {
-    /// <summary>Continuous solid border drawn inward along thumbnail edges.</summary>
     SolidInside = 0,
 
-    /// <summary>Continuous solid border projected outward along thumbnail edges.</summary>
     SolidOutside = 1,
 
-    /// <summary>Corner brackets resembling a camera viewfinder.</summary>
     CornerBrackets = 2
 }
 
-/// <summary>
-/// Event payload published on EventBus ("Gallery_PhotoSent") when the player sends a photo to a contact.
-/// </summary>
 [Serializable]
 public struct GalleryPhotoSentPayload
 {
@@ -28,10 +19,6 @@ public struct GalleryPhotoSentPayload
     public string ContactName;
 }
 
-/// <summary>
-/// Serializable data model representing a photo stored in the Gallery application.
-/// Supports direct Sprites assigned from Inspector as well as paths compatible with StreamingAssets / Resources.
-/// </summary>
 [Serializable]
 public class GalleryPhotoData
 {
@@ -140,9 +127,6 @@ public class GalleryPhotoData
         set => _isPersonalPhoto = value;
     }
 
-    /// <summary>
-    /// Returns true if this photo represents an identifying personal portrait/selfie.
-    /// </summary>
     public bool IsPersonalPortraitPhoto()
     {
         if (_isPersonalPhoto)
@@ -162,10 +146,6 @@ public class GalleryPhotoData
                  path.IndexOf("lunaflirtselfie", StringComparison.OrdinalIgnoreCase) >= 0));
     }
 
-    /// <summary>
-    /// Returns the effective key/path used by the Messages system (_imagePath in Message)
-    /// to retrieve the Sprite from MessagesUI cache or load from disk.
-    /// </summary>
     public string GetEffectiveImageKey()
     {
         if (!string.IsNullOrEmpty(_imagePath))
@@ -181,10 +161,6 @@ public class GalleryPhotoData
         return string.Empty;
     }
 
-    /// <summary>
-    /// Resolves and returns the Sprite associated with this photo, caching it in MessagesUI
-    /// to guarantee full compatibility when sent as an image message in both Editor and Standalone builds.
-    /// </summary>
     public Sprite ResolveSprite()
     {
         string key = GetEffectiveImageKey();

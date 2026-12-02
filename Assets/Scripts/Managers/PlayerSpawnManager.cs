@@ -3,16 +3,12 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Persistent manager responsible for player character spawn placement across scenes,
-/// day cycles, game starts, and school returns.
-/// </summary>
 public class PlayerSpawnManager : MonoBehaviour
 {
     public const string SpawnerWakingUp = "WakingUp";
     public const string SpawnerFromSchool = "FromSchool";
-    public const string HomeSceneName = "Home";
-    public const string SchoolSceneName = "School";
+    public const string HomeSceneName = GameScenes.Home;
+    public const string SchoolSceneName = GameScenes.School;
 
     private static PlayerSpawnManager _instance;
     private static bool _applicationIsQuitting = false;
@@ -60,9 +56,6 @@ public class PlayerSpawnManager : MonoBehaviour
     private bool _arrivedFromSchoolInCurrentLoad;
     private Coroutine _confirmSpawnCoroutine;
 
-    /// <summary>
-    /// True when the current Home entry is returning from the School scene.
-    /// </summary>
     public bool IsReturningFromSchool =>
         _isReturningFromSchool ||
         _arrivedFromSchoolInCurrentLoad ||
@@ -99,10 +92,9 @@ public class PlayerSpawnManager : MonoBehaviour
 
     private void Start()
     {
-        // Re-ensure subscription to EventBus if EventBus initialized after this Awake
+        // Retry subscription if EventBus initialized after Awake.
         SubscribeEvents();
 
-        // If starting directly in Home scene (e.g. in Unity Editor), handle initial spawn
         string currentScene = SceneManager.GetActiveScene().name;
         if (string.Equals(currentScene, HomeSceneName, StringComparison.OrdinalIgnoreCase))
         {
@@ -134,11 +126,11 @@ public class PlayerSpawnManager : MonoBehaviour
     {
         if (EventBus.Instance == null) return;
 
-        EventBus.Instance.Unsubscribe("NextDay", OnNextDayEvent);
-        EventBus.Instance.Subscribe("NextDay", OnNextDayEvent);
+        EventBus.Instance.Unsubscribe(GameEvents.NextDay, OnNextDayEvent);
+        EventBus.Instance.Subscribe(GameEvents.NextDay, OnNextDayEvent);
 
-        EventBus.Instance.Unsubscribe("Day1_ComebackHome", OnComebackHomeEvent);
-        EventBus.Instance.Subscribe("Day1_ComebackHome", OnComebackHomeEvent);
+        EventBus.Instance.Unsubscribe(GameEvents.ComebackHome, OnComebackHomeEvent);
+        EventBus.Instance.Subscribe(GameEvents.ComebackHome, OnComebackHomeEvent);
 
         EventBus.Instance.Unsubscribe("ComebackHome", OnComebackHomeEvent);
         EventBus.Instance.Subscribe("ComebackHome", OnComebackHomeEvent);
@@ -155,8 +147,8 @@ public class PlayerSpawnManager : MonoBehaviour
     {
         if (EventBus.Instance == null) return;
 
-        EventBus.Instance.Unsubscribe("NextDay", OnNextDayEvent);
-        EventBus.Instance.Unsubscribe("Day1_ComebackHome", OnComebackHomeEvent);
+        EventBus.Instance.Unsubscribe(GameEvents.NextDay, OnNextDayEvent);
+        EventBus.Instance.Unsubscribe(GameEvents.ComebackHome, OnComebackHomeEvent);
         EventBus.Instance.Unsubscribe("ComebackHome", OnComebackHomeEvent);
 
         for (int day = 1; day <= 5; day++)
@@ -165,17 +157,11 @@ public class PlayerSpawnManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Explicitly queues a designated spawner to be used upon entering the Home scene.
-    /// </summary>
     public void QueueSpawn(string spawnerName)
     {
         _queuedSpawnerName = spawnerName;
     }
 
-    /// <summary>
-    /// Notifies the manager immediately before a scene change occurs so origin and destination can be tracked.
-    /// </summary>
     public void NotifySceneChanging(string currentSceneName, string targetSceneName)
     {
         _lastActiveSceneName = currentSceneName;
@@ -280,10 +266,8 @@ public class PlayerSpawnManager : MonoBehaviour
 
     private void OnStartDayEvent()
     {
-        // Ensure that when a specific day starts, the player is at WakingUp if in Home scene
         if (string.Equals(SceneManager.GetActiveScene().name, HomeSceneName, StringComparison.OrdinalIgnoreCase))
         {
-            // Only reposition to WakingUp if not returning from school
             if (!_arrivedFromSchoolInCurrentLoad &&
                 !_isReturningFromSchool &&
                 !string.Equals(_lastActiveSceneName, SchoolSceneName, StringComparison.OrdinalIgnoreCase))
@@ -317,15 +301,10 @@ public class PlayerSpawnManager : MonoBehaviour
         _queuedSpawnerName = SpawnerFromSchool;
     }
 
-    /// <summary>
-    /// Searches for a spawner Transform in the current scene matching the specified name (case-insensitive).
-    /// Searches first under a root GameObject named "Spawners", then across all scene GameObjects.
-    /// </summary>
     public Transform FindSpawner(string spawnerName)
     {
         if (string.IsNullOrEmpty(spawnerName)) return null;
 
-        // 1. Search under a GameObject named "Spawners"
         GameObject spawnersRoot = GameObject.Find("Spawners");
         if (spawnersRoot != null)
         {
@@ -338,14 +317,12 @@ public class PlayerSpawnManager : MonoBehaviour
             }
         }
 
-        // 2. Direct search in scene by name
         GameObject directObj = GameObject.Find(spawnerName);
         if (directObj != null && directObj.scene == SceneManager.GetActiveScene())
         {
             return directObj.transform;
         }
 
-        // 3. Fallback: Search all transforms in active scene
         Transform[] allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Include);
         foreach (Transform t in allTransforms)
         {
@@ -359,10 +336,6 @@ public class PlayerSpawnManager : MonoBehaviour
         return null;
     }
 
-    /// <summary>
-    /// Teleports the player to the requested spawner in the current scene.
-    /// Uses predefined scene coordinates as a fallback if the spawner GameObject is missing.
-    /// </summary>
     public bool SpawnPlayerAt(string spawnerName)
     {
         PlayerController player = PlayerController.Instance != null
@@ -381,7 +354,6 @@ public class PlayerSpawnManager : MonoBehaviour
             return true;
         }
 
-        // Fallback coordinates if spawner GameObject is not found
         Vector3 fallbackPos = string.Equals(spawnerName, SpawnerFromSchool, StringComparison.OrdinalIgnoreCase)
             ? _fallbackFromSchoolPosition
             : _fallbackWakingUpPosition;

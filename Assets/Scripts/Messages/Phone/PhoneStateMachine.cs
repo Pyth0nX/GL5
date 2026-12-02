@@ -7,22 +7,21 @@ using System.Collections.Generic;
 [Serializable]
 public enum PhoneState
 {
-    IDLE,       //0
-    MESSAGING,  //1
-    CONTACTS,   //2
-    GALLERY,    //3
-    SETTINGS,   //4
-    APP_STORE,   //5
-    CONNECT,   //6
-    CALLS,   //7
-    QUIT   //8
+    IDLE,
+    MESSAGING,
+    CONTACTS,
+    GALLERY,
+    SETTINGS,
+    APP_STORE,
+    CONNECT,
+    CALLS,
+    QUIT
 }
 
-/// <summary>
-/// State machine for the phone interface, managing different states and transitions.
-/// </summary>
 public class PhoneStateMachine : MonoBehaviour
 {
+    public static PhoneStateMachine Instance { get; private set; }
+
     private PhoneState _currentState = PhoneState.IDLE;
 
     [Header("Buttons")]
@@ -90,10 +89,11 @@ public class PhoneStateMachine : MonoBehaviour
     [SerializeField] private Sprite _connectVeryHighSprite;
 
     private TMP_FontAsset _cachedBadgeFont;
-    private int _backButtonState = 0; // State to change to when the back button is pressed
+    private int _backButtonState = 0;
 
     private void Awake()
     {
+        Instance = this;
         EnsureBackgroundReferences();
         EnsureAppButtons();
         MessagesManager.OnUnreadCountsChanged += UpdateNotificationBadges;
@@ -106,7 +106,6 @@ public class PhoneStateMachine : MonoBehaviour
         UpdateConnectAppIcon();
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         EnsureBackgroundReferences();
@@ -119,7 +118,7 @@ public class PhoneStateMachine : MonoBehaviour
 
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Subscribe<int>("Phone_Closed", ChangeState);
+            EventBus.Instance.Subscribe<int>(GameEvents.PhoneClosed, ChangeState);
             EventBus.Instance.Subscribe(ReputationManager.EventTierChanged, UpdateConnectAppIcon);
         }
 
@@ -130,6 +129,11 @@ public class PhoneStateMachine : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+
         MessagesManager.OnUnreadCountsChanged -= UpdateNotificationBadges;
 
         if (_backButton != null)
@@ -139,7 +143,7 @@ public class PhoneStateMachine : MonoBehaviour
 
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Unsubscribe<int>("Phone_Closed", ChangeState);
+            EventBus.Instance.Unsubscribe<int>(GameEvents.PhoneClosed, ChangeState);
             EventBus.Instance.Unsubscribe(ReputationManager.EventTierChanged, UpdateConnectAppIcon);
         }
     }
@@ -266,16 +270,11 @@ public class PhoneStateMachine : MonoBehaviour
         return _connectAppManager;
     }
 
-    // Update is called once per frame
     void Update()
     {
-        
+
     }
 
-    /// <summary>
-    /// Changes the current state to the specified new state and updates the button callbacks accordingly.
-    /// </summary>
-    /// <param name="newState"></param>
     public void ChangeState(int newState)
     {
         PhoneState targetState = (PhoneState)newState;
@@ -297,9 +296,6 @@ public class PhoneStateMachine : MonoBehaviour
         return _currentState;
     }
 
-    /// <summary>
-    /// Disable the tab associated to the current state
-    /// </summary>
     private void ExitCurrentState(PhoneState nextState = PhoneState.IDLE)
     {
         switch (_currentState)
@@ -315,7 +311,6 @@ public class PhoneStateMachine : MonoBehaviour
                 _quickGalleryButton?.SetActive(false);
                 _dialogueTab?.SetActive(false);
 
-                // Hide decisions panel if it was open during mobile messaging when switching tabs
                 OptionsChanger optionsChanger = MessagesManager.Instance?.GetOptionsChanger();
                 if (optionsChanger != null && optionsChanger.IsDecisionsPanelActive())
                 {
@@ -326,6 +321,7 @@ public class PhoneStateMachine : MonoBehaviour
                 if (nextState != PhoneState.GALLERY)
                 {
                     _backButtonState = (int)PhoneState.IDLE;
+                    MessagesManager.Instance?.SchedulePendingNpcDeliveryIfLeftChat();
                 }
                 break;
             case PhoneState.GALLERY:
@@ -351,9 +347,6 @@ public class PhoneStateMachine : MonoBehaviour
 
     }
 
-    /// <summary>
-    /// Enable the tab associated with the new state and calls the required methods if needed
-    /// </summary>
     private void EnterNewState()
     {
         switch (_currentState)
@@ -411,7 +404,6 @@ public class PhoneStateMachine : MonoBehaviour
         _connectAppManager?.SyncChromeVisibility(_currentState);
     }
 
-    #region Getters
     public GameObject GetStartTab()
     {
         return _startTab;
@@ -445,17 +437,41 @@ public class PhoneStateMachine : MonoBehaviour
         return GetConnectIconForTier(currentTier);
     }
 
-    
-    #endregion
+    public static Sprite ResolveConnectIconForCurrentReputation()
+    {
+        PhoneStateMachine sm = MessagesManager.Instance != null
+            ? MessagesManager.Instance.GetPhoneStateMachine()
+            : null;
+        if (sm == null)
+        {
+            sm = FindAnyObjectByType<PhoneStateMachine>(FindObjectsInactive.Include);
+        }
 
-    /// <summary>
-    /// Show the decision tab and include it in the list of tabs to close when coming back to other tabs
-    /// </summary>
+        if (sm != null)
+        {
+            Sprite icon = sm.GetConnectAppIcon();
+            if (icon != null)
+            {
+                return icon;
+            }
+        }
+
+        ReputationTier currentTier = ReputationManager.Instance != null
+            ? ReputationManager.Instance.CurrentTier
+            : ReputationTier.Neutral;
+
+        return currentTier switch
+        {
+            ReputationTier.VeryLow => MessagesUI.LoadSprite("Sprites/Phone/Reputation/EVIL.png"),
+            ReputationTier.Low => MessagesUI.LoadSprite("Sprites/Phone/Reputation/Slightly-Evil.png"),
+            ReputationTier.High => MessagesUI.LoadSprite("Sprites/Phone/Reputation/Slightly-Good.png"),
+            ReputationTier.VeryHigh => MessagesUI.LoadSprite("Sprites/Phone/Reputation/GOOD.png"),
+            _ => MessagesUI.LoadSprite("Sprites/Phone/Reputation/Neutral.png")
+        };
+    }
+
     public void ShowDecisionsTab()
     {
-        //_homeButton.GetTabsToClose().Add(_decisionsTab);
-        //_backButton.GetTabsToClose().Add(_decisionsTab);
-        //_decisionsTab.SetActive(true);
     }
 
     public void ShowDialogueTab()
@@ -476,7 +492,7 @@ public class PhoneStateMachine : MonoBehaviour
         {
             targetSprite = _connectBgSprite != null
                 ? _connectBgSprite
-                : MessagesUI.LoadSprite("Hilmir/UI/Connect-UI.png");
+                : MessagesUI.LoadSprite("Sprites/Phone/Messaging/Connect-UI.png");
         }
         else if (_currentState == PhoneState.CONTACTS || _currentState == PhoneState.MESSAGING)
         {
@@ -485,20 +501,20 @@ public class PhoneStateMachine : MonoBehaviour
                 : MessagingChannel.Phone;
 
             targetSprite = channel == MessagingChannel.Connect
-                ? (_connectBgSprite != null ? _connectBgSprite : MessagesUI.LoadSprite("Hilmir/UI/Connect-UI.png"))
-                : (_messagesBgSprite != null ? _messagesBgSprite : MessagesUI.LoadSprite("Hilmir/UI/Messages-UI.png"));
+                ? (_connectBgSprite != null ? _connectBgSprite : MessagesUI.LoadSprite("Sprites/Phone/Messaging/Connect-UI.png"))
+                : (_messagesBgSprite != null ? _messagesBgSprite : MessagesUI.LoadSprite("Sprites/Phone/Messaging/Messages-UI.png"));
         }
         else if (_currentState == PhoneState.APP_STORE)
         {
             targetSprite = _appStoreBgSprite != null
                 ? _appStoreBgSprite
-                : MessagesUI.LoadSprite("Hilmir/UI/AppStoreOverlay.png");
+                : MessagesUI.LoadSprite("Sprites/Phone/Messaging/Messages-UI.png");
         }
         else
         {
             targetSprite = _defaultBgSprite != null
                 ? _defaultBgSprite
-                : MessagesUI.LoadSprite("Hilmir/UI/Phone-Screen.png");
+                : MessagesUI.LoadSprite("Sprites/Phone/System/Phone-Screen.png");
         }
 
         if (targetSprite != null)
@@ -513,7 +529,7 @@ public class PhoneStateMachine : MonoBehaviour
 
         Sprite badgeSprite = _notificationBadgeSprite != null
             ? _notificationBadgeSprite
-            : MessagesUI.LoadSprite("Hilmir/UI/Notifications.png");
+            : MessagesUI.LoadSprite("Sprites/Phone/System/Notifications.png");
 
         MessagesManager manager = MessagesManager.Instance;
         int phoneUnread = manager != null ? manager.GetChannelUnreadCount(MessagingChannel.Phone) : 0;
@@ -552,9 +568,6 @@ public class PhoneStateMachine : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Updates the Connect app icon sprite to match the protagonist's current ReputationTier.
-    /// </summary>
     public void UpdateConnectAppIcon()
     {
         EnsureAppButtons();
@@ -588,19 +601,19 @@ public class PhoneStateMachine : MonoBehaviour
         {
             ReputationTier.VeryLow => _connectVeryLowSprite != null
                 ? _connectVeryLowSprite
-                : MessagesUI.LoadSprite("Hilmir/UI/EVIL.png"),
+                : MessagesUI.LoadSprite("Sprites/Phone/Reputation/EVIL.png"),
             ReputationTier.Low => _connectLowSprite != null
                 ? _connectLowSprite
-                : MessagesUI.LoadSprite("Hilmir/UI/Slightly-Evil.png"),
+                : MessagesUI.LoadSprite("Sprites/Phone/Reputation/Slightly-Evil.png"),
             ReputationTier.High => _connectHighSprite != null
                 ? _connectHighSprite
-                : MessagesUI.LoadSprite("Hilmir/UI/Slightly-Good.png"),
+                : MessagesUI.LoadSprite("Sprites/Phone/Reputation/Slightly-Good.png"),
             ReputationTier.VeryHigh => _connectVeryHighSprite != null
                 ? _connectVeryHighSprite
-                : MessagesUI.LoadSprite("Hilmir/UI/GOOD.png"),
+                : MessagesUI.LoadSprite("Sprites/Phone/Reputation/GOOD.png"),
             _ => _connectNeutralSprite != null
                 ? _connectNeutralSprite
-                : MessagesUI.LoadSprite("Hilmir/UI/Neutral.png")
+                : MessagesUI.LoadSprite("Sprites/Phone/Reputation/Neutral.png")
         };
     }
 

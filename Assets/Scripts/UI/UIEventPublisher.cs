@@ -1,11 +1,6 @@
-using NUnit.Framework;
 using UnityEngine;
 using System.Collections.Generic;
 
-/// <summary>
-/// Attach this script to a UI Button or any Canvas object.
-/// You can then link the PublishEvent method in the Button's OnClick() 
-/// UnityEvent in the Inspector and type the string name of the event.
 public class UIEventPublisher : MonoBehaviour
 {
     [Header("Dynamic Event Settings")]
@@ -24,51 +19,21 @@ public class UIEventPublisher : MonoBehaviour
     [Tooltip("List of rules to change what this button does dynamically based on the story.")]
     [SerializeField] private List<EventChanger> _eventChangers;
 
-    private void Start()
-    {
-        if (_eventChangers != null)
-        {
-            foreach (var changer in _eventChangers)
-            {
-                if (!string.IsNullOrEmpty(changer.eventToListen))
-                {
-                    // Create a local copy to avoid closure issues in the lambda
-                    string newEvent = changer.newEventToPublish;
-                    EventBus.Instance.Subscribe(changer.eventToListen, () => ChangeEventToPublish(newEvent));
-                }
-            }
-        }
-    }
-
-    private void OnDestroy()
-    {
-        if (EventBus.Instance != null && _eventChangers != null)
-        {
-            // We unsubscribe using the lambda signature, but to be completely safe from memory leaks 
-            // with anonymous methods, it's better to just clear the dictionary or rely on the object being destroyed.
-            // Since EventBus holds a static reference, we MUST unsubscribe correctly.
-            // A better way is to use a dedicated method, but since this is a simple script, 
-            // we will use a dictionary to track actions for clean unsubscription.
-        }
-    }
-    
-    // Tracking subscriptions for clean cleanup
-    private Dictionary<string, System.Action> _subscriptions = new System.Collections.Generic.Dictionary<string, System.Action>();
+    private readonly List<KeyValuePair<string, System.Action>> _subscriptions = new List<KeyValuePair<string, System.Action>>();
 
     private void OnEnable()
     {
-        if (_eventChangers != null && EventBus.Instance != null)
+        if (_eventChangers == null || EventBus.Instance == null) return;
+
+        for (int i = 0; i < _eventChangers.Count; i++)
         {
-            foreach (var changer in _eventChangers)
-            {
-                if (!string.IsNullOrEmpty(changer.eventToListen))
-                {
-                    string newEvent = changer.newEventToPublish;
-                    System.Action action = () => ChangeEventToPublish(newEvent);
-                    _subscriptions[changer.eventToListen] = action;
-                    EventBus.Instance.Subscribe(changer.eventToListen, action);
-                }
-            }
+            EventChanger changer = _eventChangers[i];
+            if (string.IsNullOrEmpty(changer.eventToListen)) continue;
+
+            string newEvent = changer.newEventToPublish;
+            System.Action action = () => ChangeEventToPublish(newEvent);
+            _subscriptions.Add(new KeyValuePair<string, System.Action>(changer.eventToListen, action));
+            EventBus.Instance.Subscribe(changer.eventToListen, action);
         }
     }
 
@@ -76,12 +41,12 @@ public class UIEventPublisher : MonoBehaviour
     {
         if (EventBus.Instance != null)
         {
-            foreach (var kvp in _subscriptions)
+            for (int i = 0; i < _subscriptions.Count; i++)
             {
-                EventBus.Instance.Unsubscribe(kvp.Key, kvp.Value);
+                EventBus.Instance.Unsubscribe(_subscriptions[i].Key, _subscriptions[i].Value);
             }
-            _subscriptions.Clear();
         }
+        _subscriptions.Clear();
     }
 
     private void ChangeEventToPublish(string newEvent)
@@ -90,9 +55,6 @@ public class UIEventPublisher : MonoBehaviour
         Debug.Log($"[UIEventPublisher] {gameObject.name} button will now publish: {newEvent}");
     }
 
-    /// <summary>
-    /// Call this from OnClick (without parameters) to publish whatever event is currently configured.
-    /// </summary>
     public void PublishConfiguredEvent()
     {
         if (!string.IsNullOrEmpty(_currentEventToPublish))
@@ -105,9 +67,6 @@ public class UIEventPublisher : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Call this to force a specific event (ignores the dynamic configuration).
-    /// </summary>
     public void PublishEvent(string eventName)
     {
         if (!string.IsNullOrEmpty(eventName))

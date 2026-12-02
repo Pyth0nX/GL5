@@ -1,11 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Dynamically adjusts a RectTransform's anchors to conform to Screen.safeArea.
-/// Converts physical screen safe area pixels into normalized (0 to 1) anchor coordinates.
-/// Automatically detects resolution, aspect ratio, and orientation changes.
-/// Runs in Edit Mode ([ExecuteAlways]) for immediate feedback in the Unity Editor Game View.
-/// </summary>
 [ExecuteAlways]
 [RequireComponent(typeof(RectTransform))]
 [DisallowMultipleComponent]
@@ -23,7 +17,7 @@ public class SafeArea : MonoBehaviour
     [SerializeField] private bool _simulateInEditor = false;
 
     [Tooltip("Simulated inset margins in pixels (Left, Right, Top, Bottom) relative to current Game View.")]
-    [SerializeField] private Vector4 _simulatedInsets = new Vector4(44f, 44f, 34f, 21f); // iPhone-style margins
+    [SerializeField] private Vector4 _simulatedInsets = new Vector4(44f, 44f, 34f, 21f);
 
     private RectTransform _rectTransform;
     private Rect _lastSafeArea = Rect.zero;
@@ -51,9 +45,6 @@ public class SafeArea : MonoBehaviour
         ApplySafeArea(true);
     }
 
-    /// <summary>
-    /// Checks if screen resolution, orientation, or safe area changed and applies updates if needed.
-    /// </summary>
     public void RefreshIfNeeded()
     {
         Rect currentSafeArea = GetEffectiveSafeArea();
@@ -68,9 +59,6 @@ public class SafeArea : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Converts safe area to normalized anchors and applies to RectTransform.
-    /// </summary>
     public void ApplySafeArea(bool force)
     {
         if (_rectTransform == null)
@@ -98,7 +86,6 @@ public class SafeArea : MonoBehaviour
         _lastScreenSize = new Vector2Int(screenWidth, screenHeight);
         _lastOrientation = Screen.orientation;
 
-        // Convert safe area pixel coordinates to normalized values (0.0 to 1.0)
         Vector2 anchorMin = safeArea.position;
         Vector2 anchorMax = safeArea.position + safeArea.size;
 
@@ -107,13 +94,11 @@ public class SafeArea : MonoBehaviour
         anchorMax.x /= screenWidth;
         anchorMax.y /= screenHeight;
 
-        // Clamp to 0..1 for safety
         anchorMin.x = Mathf.Clamp01(anchorMin.x);
         anchorMin.y = Mathf.Clamp01(anchorMin.y);
         anchorMax.x = Mathf.Clamp01(anchorMax.x);
         anchorMax.y = Mathf.Clamp01(anchorMax.y);
 
-        // Apply axis filters if disabled
         if (!_conformX)
         {
             anchorMin.x = 0f;
@@ -126,11 +111,9 @@ public class SafeArea : MonoBehaviour
             anchorMax.y = 1f;
         }
 
-        // Apply to RectTransform
         _rectTransform.anchorMin = anchorMin;
         _rectTransform.anchorMax = anchorMax;
 
-        // Zero out pixel offsets so the rect matches the anchors perfectly
         _rectTransform.offsetMin = Vector2.zero;
         _rectTransform.offsetMax = Vector2.zero;
     }

@@ -12,11 +12,6 @@ public enum SettingsSource
     PHONE
 }
 
-/// <summary>
-/// Controls the unified Settings panel. Can be opened from MainMenu, PauseMenu, or SmartPhone
-/// via direct invocation (OpenFromCurrentContext) or by publishing the "OpenSettings" event.
-/// Automatically closes if the calling Pause Menu or Phone is closed, and restores the caller upon pressing Back.
-/// </summary>
 public class SettingsPanelUI : MonoBehaviour
 {
     public static SettingsPanelUI Instance { get; private set; }
@@ -82,7 +77,6 @@ public class SettingsPanelUI : MonoBehaviour
 
         TrySubscribeEventBus();
 
-        // Ensure the visual panel is initially hidden
         if (_settingsPanelRoot != null)
         {
             _settingsPanelRoot.SetActive(false);
@@ -96,7 +90,6 @@ public class SettingsPanelUI : MonoBehaviour
             TrySubscribeEventBus();
         }
 
-        // Automatic synchronization: If the caller (Pause Menu or Phone) was closed, close Settings as well
         if (IsPanelOpen())
         {
             if (_openedFrom == SettingsSource.PAUSE_MENU)
@@ -116,7 +109,7 @@ public class SettingsPanelUI : MonoBehaviour
                 {
                     if (_cachedPhoneStateMachine == null)
                     {
-                        _cachedPhoneStateMachine = UnityEngine.Object.FindAnyObjectByType<PhoneStateMachine>();
+                        _cachedPhoneStateMachine = PhoneStateMachine.Instance ?? UnityEngine.Object.FindAnyObjectByType<PhoneStateMachine>();
                     }
 
                     if (_cachedPhoneStateMachine != null && (!_cachedPhoneStateMachine.gameObject.activeInHierarchy || _cachedPhoneStateMachine.GetCurrentState() != PhoneState.SETTINGS))
@@ -139,11 +132,11 @@ public class SettingsPanelUI : MonoBehaviour
 
         if (_isSubscribed && EventBus.Instance != null)
         {
-            EventBus.Instance.Unsubscribe("OpenSettings", OpenFromCurrentContext);
-            EventBus.Instance.Unsubscribe("CloseSettings", ClosePanelSilently);
-            EventBus.Instance.Unsubscribe("PauseMenu_Closed", OnPauseMenuClosed);
-            EventBus.Instance.Unsubscribe("Phone_Closed", OnPhoneClosedParameterless);
-            EventBus.Instance.Unsubscribe<int>("Phone_Closed", OnPhoneClosedWithParam);
+            EventBus.Instance.Unsubscribe(GameEvents.OpenSettings, OpenFromCurrentContext);
+            EventBus.Instance.Unsubscribe(GameEvents.CloseSettings, ClosePanelSilently);
+            EventBus.Instance.Unsubscribe(GameEvents.PauseMenuClosed, OnPauseMenuClosed);
+            EventBus.Instance.Unsubscribe(GameEvents.PhoneClosed, OnPhoneClosedParameterless);
+            EventBus.Instance.Unsubscribe<int>(GameEvents.PhoneClosed, OnPhoneClosedWithParam);
             _isSubscribed = false;
         }
     }
@@ -154,11 +147,11 @@ public class SettingsPanelUI : MonoBehaviour
 
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Subscribe("OpenSettings", OpenFromCurrentContext);
-            EventBus.Instance.Subscribe("CloseSettings", ClosePanelSilently);
-            EventBus.Instance.Subscribe("PauseMenu_Closed", OnPauseMenuClosed);
-            EventBus.Instance.Subscribe("Phone_Closed", OnPhoneClosedParameterless);
-            EventBus.Instance.Subscribe<int>("Phone_Closed", OnPhoneClosedWithParam);
+            EventBus.Instance.Subscribe(GameEvents.OpenSettings, OpenFromCurrentContext);
+            EventBus.Instance.Subscribe(GameEvents.CloseSettings, ClosePanelSilently);
+            EventBus.Instance.Subscribe(GameEvents.PauseMenuClosed, OnPauseMenuClosed);
+            EventBus.Instance.Subscribe(GameEvents.PhoneClosed, OnPhoneClosedParameterless);
+            EventBus.Instance.Subscribe<int>(GameEvents.PhoneClosed, OnPhoneClosedWithParam);
             _isSubscribed = true;
         }
     }
@@ -256,10 +249,6 @@ public class SettingsPanelUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Opens the settings panel dynamically detecting current game context (Main Menu, Pause Menu, or Phone).
-    /// Can be linked directly in button OnClick or invoked via "OpenSettings" on EventBus.
-    /// </summary>
     public void OpenFromCurrentContext()
     {
         if (TransitionManager.Instance != null && TransitionManager.Instance.IsTransitioning)
@@ -290,7 +279,7 @@ public class SettingsPanelUI : MonoBehaviour
                 return;
             }
 
-            PhoneStateMachine phoneSM = UnityEngine.Object.FindAnyObjectByType<PhoneStateMachine>();
+            PhoneStateMachine phoneSM = PhoneStateMachine.Instance ?? UnityEngine.Object.FindAnyObjectByType<PhoneStateMachine>();
             if (phoneSM != null && phoneSM.gameObject.activeInHierarchy)
             {
                 OpenPanel(SettingsSource.PHONE);
@@ -305,7 +294,7 @@ public class SettingsPanelUI : MonoBehaviour
             }
         }
 
-        PhoneStateMachine activePhone = UnityEngine.Object.FindAnyObjectByType<PhoneStateMachine>();
+        PhoneStateMachine activePhone = PhoneStateMachine.Instance ?? UnityEngine.Object.FindAnyObjectByType<PhoneStateMachine>();
         if (activePhone != null && activePhone.gameObject.activeInHierarchy)
         {
             OpenPanel(SettingsSource.PHONE);
@@ -330,7 +319,6 @@ public class SettingsPanelUI : MonoBehaviour
 
         if (source == SettingsSource.PAUSE_MENU)
         {
-            // Temporarily hide the pause menu panel so settings takes focus
             if (UIManager.Instance != null)
             {
                 GameObject pausePanel = UIManager.Instance.GetPauseMenuPanel();
@@ -350,9 +338,6 @@ public class SettingsPanelUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Normal Back button action: Closes settings and restores the previous menu.
-    /// </summary>
     public void ClosePanel()
     {
         if (_settingsPanelRoot != null)
@@ -388,7 +373,7 @@ public class SettingsPanelUI : MonoBehaviour
                 {
                     if (_cachedPhoneStateMachine == null)
                     {
-                        _cachedPhoneStateMachine = UnityEngine.Object.FindAnyObjectByType<PhoneStateMachine>();
+                        _cachedPhoneStateMachine = PhoneStateMachine.Instance ?? UnityEngine.Object.FindAnyObjectByType<PhoneStateMachine>();
                     }
                     if (_cachedPhoneStateMachine != null)
                     {
@@ -414,10 +399,6 @@ public class SettingsPanelUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Closes settings silently without reopening the previous menu.
-    /// Used when the pause menu itself or the mobile phone is closed by the player.
-    /// </summary>
     public void ClosePanelSilently()
     {
         if (_settingsPanelRoot != null)

@@ -93,7 +93,6 @@ public class TransitionManager : MonoBehaviour
     {
         if (_isTransitioning)
         {
-            // Continuously guarantee full-bleed coverage and block clicks during active transitions
             ConfigureFullScreenFade();
         }
     }
@@ -108,10 +107,6 @@ public class TransitionManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Ensures the black backdrop covers the entire screen plus a generous margin,
-    /// preventing any subpixel seam or aspect-ratio gap from revealing the 3D room.
-    /// </summary>
     private void ConfigureFullScreenFade()
     {
         RectTransform managerRect = transform as RectTransform;
@@ -132,16 +127,11 @@ public class TransitionManager : MonoBehaviour
         fadeRect.anchorMax = Vector2.one;
         fadeRect.pivot = new Vector2(0.5f, 0.5f);
         fadeRect.anchoredPosition = Vector2.zero;
-        // Generous bleed margins so non-16:9 resolutions (16:10, 21:9, 4:3) are completely covered in pure black
         fadeRect.offsetMin = new Vector2(-1000f, -1000f);
         fadeRect.offsetMax = new Vector2(1000f, 1000f);
         fadeRect.localScale = Vector3.one;
     }
 
-    /// <summary>
-    /// Configures the comic container to match the exact screen viewport,
-    /// allowing its child comic images with preserveAspect=true to center cleanly.
-    /// </summary>
     private void ConfigureComicContainer()
     {
         if (_comicContainer == null) return;
@@ -299,7 +289,7 @@ public class TransitionManager : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (string.Equals(scene.name, "Home", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(scene.name, GameScenes.Home, StringComparison.OrdinalIgnoreCase))
         {
             if (_activeOpeningRoutine == null && ShouldPlayDayOneOpening())
             {
@@ -310,7 +300,7 @@ public class TransitionManager : MonoBehaviour
 
     private void CheckIfShouldPrepareScene1Opening(string sceneName)
     {
-        if (!string.Equals(sceneName, "Home", StringComparison.OrdinalIgnoreCase)) return;
+        if (!string.Equals(sceneName, GameScenes.Home, StringComparison.OrdinalIgnoreCase)) return;
         if (!ShouldPlayDayOneOpening()) return;
 
         _showScene1OpeningOnStart = true;
@@ -413,7 +403,6 @@ public class TransitionManager : MonoBehaviour
 
         _skipCutsceneRequested = false;
 
-        // Lock player movement, but keep interactions map enabled for cutscene skipping (E or Left Click)
         if (InputManager.Instance != null)
         {
             InputManager.Instance.DisableMovementMap();
@@ -424,7 +413,6 @@ public class TransitionManager : MonoBehaviour
 
         ReturnPlayerToIdle();
 
-        // Play comic frames sequentially, allowing the player to skip with Interact or Left Click
         if (_scene1OpeningFrames != null && _scene1OpeningFrames.Length > 0)
         {
             for (int i = 0; i < _scene1OpeningFrames.Length; i++)
@@ -450,7 +438,6 @@ public class TransitionManager : MonoBehaviour
 
         StopScene1Alarm();
 
-        // Fade both the solid black background and the active comic frame together into Luna's bedroom
         float transitionFadeDuration = _skipCutsceneRequested ? Mathf.Min(0.4f, _fadeDuration) : _fadeDuration;
         yield return FadeOpeningToRoom(transitionFadeDuration);
 
@@ -463,7 +450,6 @@ public class TransitionManager : MonoBehaviour
             _fadeImage.gameObject.SetActive(false);
         }
 
-        // Restore player control
         if (InputManager.Instance != null)
         {
             InputManager.Instance.EnableInteractionsMap();
@@ -481,10 +467,6 @@ public class TransitionManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Displays a comic frame with smooth cross-fade, holding for the full frame duration.
-    /// Unskippable: player must watch the full frame sequence.
-    /// </summary>
     private IEnumerator ShowOpeningFrame(Sprite frame, float frameDuration)
     {
         float fadeDuration = Mathf.Min(Mathf.Max(0f, _scene1OpeningFrameFadeDuration), Mathf.Max(0f, frameDuration));
@@ -508,7 +490,6 @@ public class TransitionManager : MonoBehaviour
         targetImage.transform.SetAsLastSibling();
         SetImageAlpha(targetImage, 0f);
 
-        // Crossfade into new frame
         float fadeElapsed = 0f;
         while (fadeElapsed < fadeDuration)
         {
@@ -534,7 +515,6 @@ public class TransitionManager : MonoBehaviour
             _scene1OpeningIncomingImage = currentImage;
         }
 
-        // Hold frame for remaining duration, polling for skip input
         float remainingDuration = Mathf.Max(0f, frameDuration - fadeDuration);
         float holdElapsed = 0f;
         while (holdElapsed < remainingDuration)
@@ -550,9 +530,6 @@ public class TransitionManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Fades out the black screen and the active comic frame synchronously to reveal the 3D room.
-    /// </summary>
     private IEnumerator FadeOpeningToRoom(float duration)
     {
         float elapsed = 0f;
@@ -669,15 +646,10 @@ public class TransitionManager : MonoBehaviour
         _scene1AlarmSource.ignoreListenerPause = true;
     }
 
-    /// <summary>
-    /// Creates or retrieves the dedicated comic container and the two cross-fade comic images.
-    /// Sibling order: _fadeImage (index 0), comicContainer (index 1), transitionText (last).
-    /// </summary>
     private void EnsureScene1OpeningImages()
     {
         if (_fadeImage == null) return;
 
-        // Position _fadeImage as the bottom backdrop
         _fadeImage.transform.SetAsFirstSibling();
 
         if (_comicContainer == null)
@@ -963,20 +935,17 @@ public class TransitionManager : MonoBehaviour
         SetTransitionMessage("<b>ZzzZzzzz</b>");
         yield return FadeRoutine(0f, 1f, syncMessageAlpha: true);
 
-        // Reposition player at WakingUp spawner while the screen is completely black
         if (PlayerSpawnManager.Instance != null)
         {
             PlayerSpawnManager.Instance.SpawnPlayerAt(PlayerSpawnManager.SpawnerWakingUp);
         }
 
-        // Wait during full black screen before completing the sleep objective and advancing the day
         yield return new WaitForSeconds(_blackScreenDuration);
 
-        // Publish sleep completion and day advance right before fading back in so the HUD updates only when waking up
         if (EventBus.Instance != null)
         {
             EventBus.Instance.Publish("StoryDaySleep");
-            EventBus.Instance.Publish("NextDay");
+            EventBus.Instance.Publish(GameEvents.NextDay);
         }
 
         yield return FadeRoutine(1f, 0f, syncMessageAlpha: true);
@@ -1033,7 +1002,7 @@ public class TransitionManager : MonoBehaviour
 
     private static void ReturnPlayerToIdle()
     {
-        PlayerStateMachine playerState = FindAnyObjectByType<PlayerStateMachine>();
+        PlayerStateMachine playerState = PlayerStateMachine.Instance ?? FindAnyObjectByType<PlayerStateMachine>();
         if (playerState != null)
         {
             playerState.ChangeState(PlayerState.Idle);

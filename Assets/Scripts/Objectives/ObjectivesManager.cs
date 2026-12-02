@@ -28,11 +28,6 @@ public class ObjectivesManager : MonoBehaviour
     private string _subscribedActivateEvent;
     private bool _hasSubscribedInitialObjective;
 
-    /// <summary>
-    /// Triggered when the current objective changes or its progress updates.
-    /// Passes the current objective and the current progress count.
-    /// If all objectives are completed, the objective will be null.
-    /// </summary>
     public event Action<Objective, int> OnObjectiveUpdated;
 
     private void Awake()
@@ -61,7 +56,6 @@ public class ObjectivesManager : MonoBehaviour
             _objectives.Clear();
         }
 
-        // Load objectives early so UI can access them in Start
         List<Objective> allObjectives = DataLoader.LoadObjectives(_objectivesFileName);
         if (allObjectives != null)
         {
@@ -100,31 +94,22 @@ public class ObjectivesManager : MonoBehaviour
         }
         return null;
     }
-    
+
     public int GetCurrentProgress()
     {
         return _currentProgress;
     }
 
-    /// <summary>
-    /// Returns the active objective ID, or -1 if no objective is currently assigned.
-    /// </summary>
     public int GetCurrentObjectiveId()
     {
         return _currentObjective != null ? _currentObjective.Id() : -1;
     }
 
-    /// <summary>
-    /// Returns whether the current objective is marked active for HUD display.
-    /// </summary>
     public bool IsCurrentObjectiveActive()
     {
         return _currentObjective != null && _currentObjective.IsActive();
     }
 
-    /// <summary>
-    /// Formats the active objective text (including progress counters such as "(1/3)") for UI and save metadata.
-    /// </summary>
     public string GetCurrentObjectiveDisplayText()
     {
         if (_currentObjective == null)
@@ -184,10 +169,6 @@ public class ObjectivesManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Updates the target count for any objective listening to the given event (e.g. scalable pickup items in a scene)
-    /// and preserves the override across Save/Load reloads.
-    /// </summary>
     public void SyncObjectiveTargetCount(string listenEvent, int requiredCount)
     {
         if (string.IsNullOrWhiteSpace(listenEvent))
@@ -220,9 +201,6 @@ public class ObjectivesManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Resets all objectives back to their initial definitions from JSON (used when starting a New Game).
-    /// </summary>
     public void ResetObjectives()
     {
         UnsubscribeFromCurrentObjective();
@@ -243,23 +221,18 @@ public class ObjectivesManager : MonoBehaviour
 
     private static readonly HashSet<int> ObsoleteRemovedObjectiveIds = new HashSet<int>
     {
-        2, 6, 7, 9, 15, 17, 22, 24, 30, 32, 39, 41
+        2, 6, 7, 8, 9, 13, 14, 15, 17, 21, 22, 23, 24, 30, 31, 32, 36, 39, 41
     };
 
     public static bool IsRemovedObsoleteObjectiveId(int objectiveId) => ObsoleteRemovedObjectiveIds.Contains(objectiveId);
     public static bool IsRemovedGoToSchoolObjectiveId(int objectiveId) => objectiveId == 2 || objectiveId == 9 || objectiveId == 17 || objectiveId == 24 || objectiveId == 32;
     public static bool IsRemovedGoToSleepObjectiveId(int objectiveId) => objectiveId == 7 || objectiveId == 15 || objectiveId == 22 || objectiveId == 30;
 
-    /// <summary>
-    /// Restores the exact objective ID, progress count, and activation flag from a saved game.
-    /// Never falls back to Day 1 Tutorial Objective 0 when an obsolete or missing ID is encountered.
-    /// </summary>
     public void RestoreObjectiveState(int objectiveId, int progress, bool isActive, int savedDay = 1)
     {
         UnsubscribeFromCurrentObjective();
         CreateObjectives();
 
-        // Day 1 tutorial objectives (0, 1) and removed obsolete IDs cannot be active on Day 2+.
         if (objectiveId == 43)
         {
             objectiveId = 10;
@@ -293,9 +266,6 @@ public class ObjectivesManager : MonoBehaviour
         OnObjectiveUpdated?.Invoke(_currentObjective, _currentProgress);
     }
 
-    /// <summary>
-    /// Attempts to find an objective ID (excluding Day 1 tutorial IDs 0 and 1) whose description matches saved display text.
-    /// </summary>
     public int FindNonTutorialObjectiveIdByDisplayText(string savedObjectiveText)
     {
         if (string.IsNullOrWhiteSpace(savedObjectiveText) || _objectives == null)
@@ -329,9 +299,6 @@ public class ObjectivesManager : MonoBehaviour
         OnObjectiveUpdated?.Invoke(_currentObjective, _currentProgress);
     }
 
-    /// <summary>
-    /// Clears the active objective and hides the objective HUD cleanly until another story event assigns one.
-    /// </summary>
     public void ClearCurrentObjective()
     {
         UnsubscribeFromCurrentObjective();
@@ -341,9 +308,6 @@ public class ObjectivesManager : MonoBehaviour
         OnObjectiveUpdated?.Invoke(null, 0);
     }
 
-    /// <summary>
-    /// Skips the Day 1 morning tutorial objectives immediately and unlocks leaving for school (used for debug/testing).
-    /// </summary>
     public void CompleteDay1ExploreTimerImmediately()
     {
         if (_currentObjective != null &&
@@ -363,20 +327,17 @@ public class ObjectivesManager : MonoBehaviour
     {
         if (_currentObjective == null) return;
 
-        // If the objective is not active already
         if (!_currentObjective.IsActive()) return;
         _currentProgress++;
-        
+
         Debug.Log($"[ObjectivesManager] Progressed objective '{_currentObjective.Id()}': {_currentProgress}/{_currentObjective.TargetCount()}");
 
         OnObjectiveUpdated?.Invoke(_currentObjective, _currentProgress);
 
         if (_currentProgress >= _currentObjective.TargetCount())
         {
-            // Unsubscribe from the current event since it's completed
             UnsubscribeFromCurrentObjective();
-            
-            // Publish completion event if any
+
             if (!string.IsNullOrEmpty(_currentObjective.EventOnComplete()))
             {
                 EventBus.Instance.Publish(_currentObjective.EventOnComplete());
@@ -411,15 +372,18 @@ public class ObjectivesManager : MonoBehaviour
         OnObjectiveUpdated?.Invoke(_currentObjective, _currentProgress);
     }
 
-    /// <summary>
-    /// Forces the system to change the current objective. Useful when changing scenes or jumping sections.
-    /// </summary>
     public void ForceSetObjective(int objectiveId)
     {
+        if (objectiveId == ClearObjectiveSentinel)
+        {
+            ClearCurrentObjective();
+            return;
+        }
+
         if (objectiveId != -1 && _objectives != null && _objectives.ContainsKey(objectiveId))
         {
             UnsubscribeFromCurrentObjective();
-            
+
             _currentObjective = _objectives[objectiveId];
             SubscribeToCurrentObjective();
         }
@@ -496,8 +460,8 @@ public class ObjectivesManager : MonoBehaviour
     {
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Unsubscribe("ForceSetObjective", (Action<int>)ForceSetObjectiveEvent);
-            EventBus.Instance.Subscribe("ForceSetObjective", (Action<int>)ForceSetObjectiveEvent);
+            EventBus.Instance.Unsubscribe(GameEvents.ForceSetObjective, (Action<int>)ForceSetObjectiveEvent);
+            EventBus.Instance.Subscribe(GameEvents.ForceSetObjective, (Action<int>)ForceSetObjectiveEvent);
 
             EventBus.Instance.Unsubscribe(GoToSchoolEvent, OnGoToSchoolEvent);
             EventBus.Instance.Subscribe(GoToSchoolEvent, OnGoToSchoolEvent);
@@ -536,7 +500,7 @@ public class ObjectivesManager : MonoBehaviour
 
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Unsubscribe("ForceSetObjective", (Action<int>)ForceSetObjectiveEvent);
+            EventBus.Instance.Unsubscribe(GameEvents.ForceSetObjective, (Action<int>)ForceSetObjectiveEvent);
             EventBus.Instance.Unsubscribe(GoToSchoolEvent, OnGoToSchoolEvent);
             EventBus.Instance.Unsubscribe(Day1ConnectDownloadedEvent, OnDay1ConnectDownloaded);
             EventBus.Instance.Unsubscribe(Day3LunchEndEvent, OnDay3LunchEnd);

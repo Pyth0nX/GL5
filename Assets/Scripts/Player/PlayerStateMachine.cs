@@ -10,23 +10,24 @@ public enum PlayerState
 
 public class PlayerStateMachine : MonoBehaviour
 {
+    public static PlayerStateMachine Instance { get; private set; }
 
     private PlayerState _currentState = PlayerState.Idle;
 
     private bool _isPhoneOpen = false;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+
+    private void Awake()
     {
-        
+        Instance = this;
     }
 
-    // Update is called once per frame
-    void Update()
+    private void OnDestroy()
     {
-        
+        if (Instance == this)
+        {
+            Instance = null;
+        }
     }
-
-
 
     public void ChangeState(PlayerState newState)
     {
@@ -44,7 +45,6 @@ public class PlayerStateMachine : MonoBehaviour
     {
         return _currentState;
     }
-
 
     public void SetPhoneOpen(bool isOpen)
     {

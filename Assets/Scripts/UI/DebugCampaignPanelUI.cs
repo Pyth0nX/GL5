@@ -5,11 +5,6 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-/// <summary>
-/// Unified Debug Campaign Panel allowing developers and testers to jump directly to Day 1..5,
-/// simulate prior decision profiles (Safe / Neutral / Risky), and test live Reputation and
-/// Anxiety Post-Processing while completely locking background gameplay movement and interactions.
-/// </summary>
 public class DebugCampaignPanelUI : MonoBehaviour
 {
     public enum DebugOpenSource
@@ -190,7 +185,6 @@ public class DebugCampaignPanelUI : MonoBehaviour
         if (Keyboard.current != null)
         {
 
-
             if (IsOpen && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 ClosePanel();
@@ -210,7 +204,7 @@ public class DebugCampaignPanelUI : MonoBehaviour
 
         EventBus.Instance.Subscribe("OpenDebugMenu", OpenFromCurrentContext);
         EventBus.Instance.Subscribe("CloseDebugMenu", ClosePanel);
-        EventBus.Instance.Subscribe("PauseMenu_Closed", OnPauseMenuClosed);
+        EventBus.Instance.Subscribe(GameEvents.PauseMenuClosed, OnPauseMenuClosed);
         _isSubscribed = true;
     }
 
@@ -220,7 +214,7 @@ public class DebugCampaignPanelUI : MonoBehaviour
 
         EventBus.Instance.Unsubscribe("OpenDebugMenu", OpenFromCurrentContext);
         EventBus.Instance.Unsubscribe("CloseDebugMenu", ClosePanel);
-        EventBus.Instance.Unsubscribe("PauseMenu_Closed", OnPauseMenuClosed);
+        EventBus.Instance.Unsubscribe(GameEvents.PauseMenuClosed, OnPauseMenuClosed);
         _isSubscribed = false;
     }
 
@@ -237,10 +231,6 @@ public class DebugCampaignPanelUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Opens the debug panel while automatically detecting the active UI context
-    /// (Main Menu, Pause Menu, or active Gameplay) and locking background interactions.
-    /// </summary>
     public void OpenFromCurrentContext()
     {
         if (_uiManager == null)
@@ -308,7 +298,6 @@ public class DebugCampaignPanelUI : MonoBehaviour
             }
         }
 
-        // Freeze gameplay simulation and block all player/world/phone/menu inputs while open.
         if (source != DebugOpenSource.MAIN_MENU)
         {
             Time.timeScale = 0f;
@@ -998,8 +987,6 @@ public class DebugCampaignPanelUI : MonoBehaviour
         _debugPanelRoot.SetActive(false);
     }
 
-    #region UI Fallback Factory Helpers
-
     private Image CreateImage(string objectName, Transform parent, Color color)
     {
         GameObject go = new GameObject(objectName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -1150,5 +1137,4 @@ public class DebugCampaignPanelUI : MonoBehaviour
         rect.localScale = Vector3.one;
     }
 
-    #endregion
 }

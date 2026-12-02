@@ -199,7 +199,7 @@ public class StudentGroupConnectEncounter : IInteractable
 
         if (_playerCollider == null)
         {
-            PlayerController player = FindAnyObjectByType<PlayerController>();
+            PlayerController player = PlayerController.Instance ?? FindAnyObjectByType<PlayerController>();
             if (player != null)
             {
                 _playerCollider = player.GetComponent<Collider>();
@@ -301,7 +301,7 @@ public class StudentGroupConnectEncounter : IInteractable
         _startingOverheardEncounter = true;
         _encounterArmed = false;
 
-        PlayerController player = FindAnyObjectByType<PlayerController>();
+        PlayerController player = PlayerController.Instance ?? FindAnyObjectByType<PlayerController>();
         if (player != null)
         {
             PlayerStateMachine playerState = player.GetComponent<PlayerStateMachine>();
@@ -418,7 +418,7 @@ public class StudentGroupConnectEncounter : IInteractable
 
     private static void ReturnPlayerToIdle()
     {
-        PlayerStateMachine playerState = FindAnyObjectByType<PlayerStateMachine>();
+        PlayerStateMachine playerState = PlayerStateMachine.Instance ?? FindAnyObjectByType<PlayerStateMachine>();
         if (playerState != null)
         {
             playerState.ChangeState(PlayerState.Idle);

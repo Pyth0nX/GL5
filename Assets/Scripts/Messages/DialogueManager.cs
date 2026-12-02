@@ -7,14 +7,14 @@ using UnityEngine.UI;
 
 public class DialogueManager : MonoBehaviour
 {
-    public static DialogueManager Instance { get; private set; } // Singleton instance
+    public static DialogueManager Instance { get; private set; }
 
     [SerializeField]
-    private GameObject _dialogueBox; // The dialogue box UI element
+    private GameObject _dialogueBox;
     [SerializeField]
-    private TextMeshProUGUI _characterNameText; // The text component for displaying the character's name
+    private TextMeshProUGUI _characterNameText;
     [SerializeField]
-    private TextMeshProUGUI _dialogueText; // The text component for displaying dialogue
+    private TextMeshProUGUI _dialogueText;
 
     [Header("Visual Styling")]
     [Tooltip("Optional shared ScriptableObject palette for Narrator, Thought, and NPC name-box colors across scenes.")]
@@ -26,9 +26,9 @@ public class DialogueManager : MonoBehaviour
 
     private readonly DialogueStyleResolver _styleResolver = new DialogueStyleResolver();
 
-    private List<Message> _currentDialogues; // The list of dialogues for the current conversation
-    private string _currentContact; // The contact that is currently being interacted with
-    private int _currentDialogueIndex = 0; // The index of the current dialogue being displayed
+    private List<Message> _currentDialogues;
+    private string _currentContact;
+    private int _currentDialogueIndex = 0;
     private bool _isEndNode = false;
     private bool _hasActiveDecision = false;
 
@@ -73,7 +73,7 @@ public class DialogueManager : MonoBehaviour
     {
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Subscribe("Conversation_Started", StartDialogue);
+            EventBus.Instance.Subscribe(GameEvents.ConversationStarted, StartDialogue);
         }
     }
 
@@ -86,7 +86,7 @@ public class DialogueManager : MonoBehaviour
 
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Unsubscribe("Conversation_Started", StartDialogue);
+            EventBus.Instance.Unsubscribe(GameEvents.ConversationStarted, StartDialogue);
         }
 
         if (Instance == this)
@@ -159,7 +159,6 @@ public class DialogueManager : MonoBehaviour
             ConfigureDialogueClick();
         }
 
-        // Resolve entry redirects based on Reputation/Safety before starting the node
         NarrativeNode currentNode = MessagesManager.Instance != null
             ? MessagesManager.Instance.ResolveAndGetCurrentContactNode()
             : null;
@@ -189,8 +188,6 @@ public class DialogueManager : MonoBehaviour
             InputManager.Instance.DisableMovementMap();
         }
 
-        // Choice nodes often contain an introductory exchange. Keep the choice panel hidden
-        // until all lines in the node have been displayed, then EndDialogue reveals the options.
         SetHasActiveDecision(false);
         SetChoiceMode(false);
         MessagesManager.Instance.GetOptionsChanger()?.ActiveDecisionsPanel(false);
@@ -198,28 +195,16 @@ public class DialogueManager : MonoBehaviour
         ContinueDialogue();
     }
 
-    /// <summary>
-    /// Shows a one-line inner monologue in the dialogue box without changing the active narrative contact
-    /// or forcing the phone to close. E or a click on the dialogue box dismisses it.
-    /// </summary>
     public bool ShowInnerMonologue(string text, Action onClosed = null)
     {
         return ShowStandaloneDialogue($"[{PlayerNameService.GetActivePlayerName()}]", text, onClosed);
     }
 
-    /// <summary>
-    /// Shows a narration line in the dialogue box while preserving the active phone conversation.
-    /// E or a click dismisses it, then the caller can resume the remaining phone messages.
-    /// </summary>
     public bool ShowNarration(string text, Action onClosed = null)
     {
         return ShowStandaloneDialogue("Narration", text, onClosed);
     }
 
-    /// <summary>
-    /// Shows a self-contained world dialogue without changing the active narrative contact.
-    /// Intended for ambient NPCs whose lines must not advance or interrupt a story conversation.
-    /// </summary>
     public bool ShowStandaloneLine(string speaker, string text, Action onClosed = null)
     {
         return ShowStandaloneDialogue(speaker, text, onClosed);
@@ -367,7 +352,6 @@ public class DialogueManager : MonoBehaviour
             return;
         }
 
-        // If the current node has options, show the decisions panel now that all introductory lines have played
         if (currentNode.HasOptions())
         {
             InputManager.Instance?.ConsumeDialogueAdvance(0.2f, 3);
@@ -404,10 +388,8 @@ public class DialogueManager : MonoBehaviour
             ReturnPlayerToIdle();
         }
 
-        // 1. Apply any Reputation/Safety impact configured upon finishing the node
         currentNode.ApplyEndReputationImpact();
 
-        // 2. Publish node end event
         PublishNodeEndEvent(currentNode);
 
         Contact currentContact = MessagesManager.Instance.GetCurrentContact();
@@ -420,8 +402,6 @@ public class DialogueManager : MonoBehaviour
             return;
         }
 
-        // If this node is configured as a loop (e.g. default recurring NPC phrase), reset back to the loop target
-        // node so subsequent interactions replay the dialogue identically.
         if (isLoopNode)
         {
             int loopTargetId = currentNode.GetLoopTargetNodeId();
@@ -432,7 +412,6 @@ public class DialogueManager : MonoBehaviour
             return;
         }
 
-        // 3. Resolve the next node by evaluating conditional reputation branches
         int nextNodeId = currentNode.ResolveNextNode();
         if (nextNodeId < 0)
         {
@@ -533,9 +512,6 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Clears any active or standalone dialogue state cleanly (e.g., on new game or replay reset).
-    /// </summary>
     public void ResetDialogueState(bool forceResetUiState = false)
     {
         bool hadActiveDialogue = _currentDialogues != null
@@ -571,10 +547,6 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Safeguard invoked when the player returns to Idle: ensures no world/standalone dialogue
-    /// remains visibly open while the player regains movement control.
-    /// </summary>
     public void EnsureClosedOnPlayerIdle()
     {
         if (_closingForIdleSafeguard)
@@ -658,7 +630,7 @@ public class DialogueManager : MonoBehaviour
             return;
         }
 
-        PlayerStateMachine playerState = FindAnyObjectByType<PlayerStateMachine>();
+        PlayerStateMachine playerState = PlayerStateMachine.Instance ?? FindAnyObjectByType<PlayerStateMachine>();
         if (playerState != null && playerState.IsPhoneOpen())
         {
             return;
@@ -678,7 +650,7 @@ public class DialogueManager : MonoBehaviour
 
     private void ReturnPlayerToIdle()
     {
-        PlayerStateMachine playerState = FindAnyObjectByType<PlayerStateMachine>();
+        PlayerStateMachine playerState = PlayerStateMachine.Instance ?? FindAnyObjectByType<PlayerStateMachine>();
         if (playerState != null)
         {
             playerState.ChangeState(PlayerState.Idle);

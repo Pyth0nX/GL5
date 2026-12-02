@@ -10,33 +10,37 @@ public enum MessagingChannel
     Connect
 }
 
-/// <summary>
-/// Holds the list of contacts and their messages across both Phone SMS and Connect channels,
-/// and manages the current contact being interacted with.
-/// </summary>
 public class MessagesManager : MonoBehaviour
 {
     public static MessagesManager Instance { get; private set; }
 
     public static event Action OnUnreadCountsChanged;
 
-    private string _currentContact; // The contact that is currently being interacted with
+    private string _currentContact;
 
-    private MessagesUI _messagesUI; // Reference to the MessagesUI component for updating the UI
+    private MessagesUI _messagesUI;
 
-    private PhoneStateMachine _phoneStateMachine; // Reference to the PhoneStateMachine component
+    private PhoneStateMachine _phoneStateMachine;
 
-    private OptionsChanger _optionsChanger; // Reference to the OptionsChanger component for updating the options UI
+    private OptionsChanger _optionsChanger;
 
-    private GalleryManager _galleryManager; // Reference to the GalleryManager component for bidirectional photo sharing
+    private GalleryManager _galleryManager;
 
     [SerializeField]
-    private Dictionary<Name, List<Message>> _contactsMessages = new(); // Dictionary of SMS messages keyed by contact name
+    private Dictionary<Name, List<Message>> _contactsMessages = new();
 
     public const string BlockedContactVarPrefix = "BlockedContact_";
+    public const string ParentPromptArmedPrefix = "ParentPromptArmed_";
+    public const string ParentToldPrefix = "ParentTold_";
+    private const int OptionalMomUnknownBlockedNodeId = 383;
+    private const int OptionalMomRileyReportNodeId = 385;
+
+    private readonly Dictionary<string, Coroutine> _pendingBackgroundNpcDeliveries =
+        new Dictionary<string, Coroutine>(StringComparer.OrdinalIgnoreCase);
+    private Coroutine _outsideChatOutcomeCoroutine;
 
     [SerializeField]
-    private Dictionary<Name, List<Message>> _connectMessages = new(); // Dictionary of Connect social messages keyed by contact name
+    private Dictionary<Name, List<Message>> _connectMessages = new();
 
     private MessagingChannel _currentMessagingChannel = MessagingChannel.Phone;
 
@@ -54,10 +58,10 @@ public class MessagesManager : MonoBehaviour
     private int _lastBlockedPhotoMonologueIndex = -1;
 
     [SerializeField]
-    private List<Contact> _contacts = new(); // List of all contacts in the game
+    private List<Contact> _contacts = new();
 
     [SerializeField]
-    private Dictionary<int, NarrativeNode> _narrativeNodes = new(); // All the narrative nodes in the game, keyed by node ID
+    private Dictionary<int, NarrativeNode> _narrativeNodes = new();
 
     [Header("Inspector Narrative Nodes (Visual Editor & Overrides)")]
     [Tooltip("Allows visualizing, adding, or overriding NarrativeNodes directly from the Unity Inspector (use component context menu to import/export with narrativeNodes.json).")]
@@ -152,10 +156,28 @@ public class MessagesManager : MonoBehaviour
         Debug.Log($"[MessagesManager] Saved {_inspectorNarrativeNodes.Count} narrative nodes to '{path}'.");
     }
 
+    private MessagesUI ResolveMessagesUI()
+    {
+        if (_messagesUI == null)
+        {
+            _messagesUI = GetComponent<MessagesUI>() ?? FindAnyObjectByType<MessagesUI>(FindObjectsInactive.Include);
+        }
+        return _messagesUI;
+    }
+
+    private PhoneStateMachine ResolvePhoneStateMachine()
+    {
+        if (_phoneStateMachine == null)
+        {
+            _phoneStateMachine = PhoneStateMachine.Instance ?? FindAnyObjectByType<PhoneStateMachine>(FindObjectsInactive.Include);
+        }
+        return _phoneStateMachine;
+    }
+
     void Start()
     {
-        _messagesUI = GetComponent<MessagesUI>();
-        _phoneStateMachine = FindAnyObjectByType<PhoneStateMachine>(FindObjectsInactive.Include);
+        _messagesUI = ResolveMessagesUI();
+        _phoneStateMachine = ResolvePhoneStateMachine();
         _optionsChanger = GetComponent<OptionsChanger>();
         _galleryManager = FindAnyObjectByType<GalleryManager>(FindObjectsInactive.Include);
 
@@ -165,6 +187,12 @@ public class MessagesManager : MonoBehaviour
             EventBus.Instance.Subscribe("Choice7_Safe", OnNoahBlocked);
             EventBus.Instance.Subscribe("Choice8_Safe", OnNoahBlocked);
             EventBus.Instance.Subscribe("Choice8_Neutral", OnNoahBlocked);
+            EventBus.Instance.Subscribe(GameEvents.D2PostCommentsViewed, OnDay2PostCommentsViewed);
+            EventBus.Instance.Subscribe("Choice9_Safe", OnUnknownBlocked);
+            EventBus.Instance.Subscribe("Choice11_Safe", OnRileyAccountReported);
+            EventBus.Instance.Subscribe("ParentTold_UnknownBlocked", OnParentToldUnknownBlocked);
+            EventBus.Instance.Subscribe("ParentTold_RileyReport", OnParentToldRileyReport);
+            EventBus.Instance.Subscribe<int>(GameEvents.PhoneClosed, OnPhoneClosedBackgroundCheck);
         }
     }
 
@@ -176,12 +204,397 @@ public class MessagesManager : MonoBehaviour
             EventBus.Instance.Unsubscribe("Choice7_Safe", OnNoahBlocked);
             EventBus.Instance.Unsubscribe("Choice8_Safe", OnNoahBlocked);
             EventBus.Instance.Unsubscribe("Choice8_Neutral", OnNoahBlocked);
+            EventBus.Instance.Unsubscribe(GameEvents.D2PostCommentsViewed, OnDay2PostCommentsViewed);
+            EventBus.Instance.Unsubscribe("Choice9_Safe", OnUnknownBlocked);
+            EventBus.Instance.Unsubscribe("Choice11_Safe", OnRileyAccountReported);
+            EventBus.Instance.Unsubscribe("ParentTold_UnknownBlocked", OnParentToldUnknownBlocked);
+            EventBus.Instance.Unsubscribe("ParentTold_RileyReport", OnParentToldRileyReport);
+            EventBus.Instance.Unsubscribe<int>(GameEvents.PhoneClosed, OnPhoneClosedBackgroundCheck);
         }
     }
 
     private void OnNoahBlocked()
     {
         SetContactBlocked("Noah", true);
+    }
+
+    private void OnUnknownBlocked()
+    {
+        SetContactBlocked("Unknown", true);
+        TryArmOptionalParentCheckIn("UnknownBlocked", OptionalMomUnknownBlockedNodeId);
+    }
+
+    private void OnRileyAccountReported()
+    {
+        TryArmOptionalParentCheckIn("RileyReport", OptionalMomRileyReportNodeId);
+    }
+
+    private void OnParentToldUnknownBlocked() => MarkParentIncidentTold("UnknownBlocked");
+    private void OnParentToldRileyReport() => MarkParentIncidentTold("RileyReport");
+
+    private void OnDay2PostCommentsViewed()
+    {
+        if (SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame)
+        {
+            return;
+        }
+
+        if (DayManager.Instance != null && DayManager.Instance.TryGetRecordedChoice(5, out _))
+        {
+            return;
+        }
+
+        TriggerDay2CommentsChoice5Directly();
+    }
+
+    private void TriggerDay2CommentsChoice5Directly()
+    {
+        Contact jamie = GetContactByName("Jamie");
+        NarrativeNode node24 = GetNarrativeNode(24);
+        if (jamie == null || node24 == null)
+        {
+            return;
+        }
+
+        Action openPanel = () =>
+        {
+            _currentMessagingChannel = MessagingChannel.Connect;
+            SetCurrentContact(jamie.Name());
+            jamie.SetNarrativeNode(24);
+            jamie.SetCurrentMessageIndex(node24.GetActiveDialogues().Count);
+            jamie.SetHasNewMessages(false);
+            jamie.ClearUnreadMessages();
+            NotifyUnreadCountsChanged();
+            _messagesUI?.RefreshContacts();
+
+            if (_optionsChanger == null)
+            {
+                _optionsChanger = GetComponent<OptionsChanger>() ?? FindAnyObjectByType<OptionsChanger>(FindObjectsInactive.Include);
+            }
+
+            if (_optionsChanger != null)
+            {
+                _optionsChanger.SetCurrentNode(node24);
+                _optionsChanger.ActiveDecisionsPanel(true);
+            }
+        };
+
+        List<Message> dlgs = node24.GetActiveDialogues();
+        string thoughtText = dlgs.Count > 0 && !string.IsNullOrWhiteSpace(dlgs[0].Content())
+            ? dlgs[0].Content()
+            : "I can't believe they actually wrote that in front of everyone...";
+
+        bool shown = DialogueManager.Instance != null && DialogueManager.Instance.ShowInnerMonologue(thoughtText, openPanel);
+        if (!shown)
+        {
+            openPanel();
+        }
+    }
+
+    public static bool AreAllDialoguesOverlayLines(List<Message> messages)
+    {
+        if (messages == null || messages.Count == 0)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < messages.Count; i++)
+        {
+            if (!IsDialogueOverlayLine(messages[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public void PlayPhoneOutcomeOutsideChat(Contact contact, NarrativeNode outcomeNode)
+    {
+        if (contact == null || outcomeNode == null)
+        {
+            return;
+        }
+
+        if (_outsideChatOutcomeCoroutine != null)
+        {
+            StopCoroutine(_outsideChatOutcomeCoroutine);
+        }
+
+        _outsideChatOutcomeCoroutine = StartCoroutine(PlayPhoneOutcomeOutsideChatRoutine(contact, outcomeNode));
+    }
+
+    private System.Collections.IEnumerator PlayPhoneOutcomeOutsideChatRoutine(Contact contact, NarrativeNode outcomeNode)
+    {
+        List<Message> lines = outcomeNode.GetActiveDialogues();
+        for (int i = 0; i < lines.Count; i++)
+        {
+            Message line = lines[i];
+            if (line == null) continue;
+
+            bool finished = false;
+            bool opened = false;
+            if (DialogueManager.Instance != null)
+            {
+                opened = IsThought(line)
+                    ? DialogueManager.Instance.ShowInnerMonologue(line.Content(), () => finished = true)
+                    : DialogueManager.Instance.ShowNarration(line.Content(), () => finished = true);
+            }
+
+            if (opened)
+            {
+                while (!finished)
+                {
+                    yield return null;
+                }
+            }
+        }
+
+        outcomeNode.ApplyEndReputationImpact();
+        if (!string.IsNullOrEmpty(outcomeNode.EventOnEnd()) && EventBus.Instance != null)
+        {
+            EventBus.Instance.Publish(outcomeNode.EventOnEnd());
+        }
+
+        int nextNodeId = outcomeNode.IsLoop() ? outcomeNode.GetLoopTargetNodeId() : outcomeNode.ResolveNextNode();
+        nextNodeId = ResolveEntryRedirects(nextNodeId);
+        if (nextNodeId >= 0)
+        {
+            AdvanceContactNarrativeNodeByEvent(contact.Name(), nextNodeId);
+        }
+        else
+        {
+            contact.SetHasNewMessages(false);
+            contact.SetNarrativeNode(-1);
+        }
+
+        _outsideChatOutcomeCoroutine = null;
+    }
+
+    private void OnPhoneClosedBackgroundCheck(int _)
+    {
+        SchedulePendingNpcDeliveryIfLeftChat();
+    }
+
+    public void SchedulePendingNpcDeliveryIfLeftChat(string explicitContactName = null)
+    {
+        string targetName = !string.IsNullOrEmpty(explicitContactName) ? explicitContactName : _currentContact;
+        if (string.IsNullOrWhiteSpace(targetName))
+        {
+            return;
+        }
+
+        Contact contact = GetContactByName(targetName);
+        if (contact == null || !contact.HasNewMessages())
+        {
+            return;
+        }
+
+        NarrativeNode node = GetNarrativeNode(ResolveEntryRedirects(contact.NarrativeNode()));
+        if (node == null || node.DialogueType() != DialogueType.PHONE)
+        {
+            return;
+        }
+
+        List<Message> active = node.GetActiveDialogues();
+        int idx = contact.CurrentMessageIndex();
+        if (active == null || idx < 0 || idx >= active.Count)
+        {
+            return;
+        }
+
+        Message pendingMsg = active[idx];
+        if (pendingMsg == null || pendingMsg.Sender() != Sender.NPC || IsDialogueOverlayLine(pendingMsg))
+        {
+            return;
+        }
+
+        CancelBackgroundNpcDelivery(contact.Name());
+        _pendingBackgroundNpcDeliveries[contact.Name()] =
+            StartCoroutine(DeliverPendingNpcMessagesInBackground(contact.Name()));
+    }
+
+    private void CancelBackgroundNpcDelivery(string contactName)
+    {
+        if (string.IsNullOrEmpty(contactName))
+        {
+            return;
+        }
+
+        if (_pendingBackgroundNpcDeliveries.TryGetValue(contactName, out Coroutine running) && running != null)
+        {
+            StopCoroutine(running);
+        }
+        _pendingBackgroundNpcDeliveries.Remove(contactName);
+    }
+
+    private System.Collections.IEnumerator DeliverPendingNpcMessagesInBackground(string contactName)
+    {
+        yield return new WaitForSecondsRealtime(0.85f);
+
+        _pendingBackgroundNpcDeliveries.Remove(contactName);
+
+        if (IsCurrentlyViewingContact(contactName))
+        {
+            yield break;
+        }
+
+        Contact contact = GetContactByName(contactName);
+        if (contact == null || !contact.HasNewMessages())
+        {
+            yield break;
+        }
+
+        NarrativeNode node = GetNarrativeNode(ResolveEntryRedirects(contact.NarrativeNode()));
+        if (node == null || node.DialogueType() != DialogueType.PHONE)
+        {
+            yield break;
+        }
+
+        List<Message> dialogues = node.GetActiveDialogues();
+        int idx = contact.CurrentMessageIndex();
+        if (dialogues == null || idx < 0 || idx >= dialogues.Count)
+        {
+            yield break;
+        }
+
+        int addedCount = 0;
+        Message firstNpcMsg = null;
+        while (idx < dialogues.Count)
+        {
+            Message m = dialogues[idx];
+            if (m != null && m.Sender() == Sender.NPC && !IsDialogueOverlayLine(m))
+            {
+                if (firstNpcMsg == null)
+                {
+                    firstNpcMsg = m;
+                }
+                AddMessageToContact(contact.Name(), m);
+                addedCount++;
+                idx++;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        if (addedCount <= 0)
+        {
+            yield break;
+        }
+
+        contact.SetCurrentMessageIndex(idx);
+        bool hasMore = true;
+        contact.SetHasNewMessages(hasMore);
+        contact.AddUnreadMessages(addedCount);
+        SortContacts();
+        _messagesUI?.RefreshContacts();
+        NotifyUnreadCountsChanged();
+
+        PhoneApp notificationApp = GetChannelForContact(contact.Name()) == MessagingChannel.Connect
+            ? PhoneApp.Connect
+            : PhoneApp.Messages;
+
+        if (firstNpcMsg != null)
+        {
+            string rawSender = !string.IsNullOrEmpty(firstNpcMsg.SpeakerName())
+                ? firstNpcMsg.SpeakerName()
+                : contact.Name();
+            string body = $"{FormatContactNameForNotification(rawSender)}: {firstNpcMsg.Content()}";
+            PhoneNotificationController.Instance?.ShowNotification(notificationApp, body);
+        }
+    }
+
+    public bool HasUnreadMandatoryMessagesForHomeExit()
+    {
+        int currentDay = DayManager.Instance != null ? DayManager.Instance.GetCurrentDay() : 1;
+        if (currentDay <= 1 || _contacts == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < _contacts.Count; i++)
+        {
+            Contact contact = _contacts[i];
+            if (contact == null || string.IsNullOrEmpty(contact.Name()))
+            {
+                continue;
+            }
+
+            string cName = contact.Name();
+            if (string.Equals(cName, "Mom", StringComparison.OrdinalIgnoreCase) || IsContactBlocked(cName))
+            {
+                continue;
+            }
+
+            int nid = contact.NarrativeNode();
+            if (string.Equals(cName, "Maya", StringComparison.OrdinalIgnoreCase) && nid >= 346 && nid <= 351)
+            {
+                continue;
+            }
+
+            if (contact.UnreadMessagesCount() > 0)
+            {
+                return true;
+            }
+
+            if (contact.HasNewMessages() && IsMandatoryMorningNodeForDay(cName, nid, currentDay))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsMandatoryMorningNodeForDay(string contactName, int nodeId, int day)
+    {
+        return day switch
+        {
+            2 => string.Equals(contactName, "Alex", StringComparison.OrdinalIgnoreCase) &&
+                 (nodeId == 15 || nodeId == 108 || nodeId == 109),
+            3 => string.Equals(contactName, "Noah", StringComparison.OrdinalIgnoreCase) &&
+                 (nodeId == 29 || nodeId == 356 || nodeId == 146 || nodeId == 147 || nodeId == 148 || nodeId == 372 || nodeId == 373 || nodeId == 374),
+            4 => (string.Equals(contactName, "Unknown", StringComparison.OrdinalIgnoreCase) ||
+                  string.Equals(contactName, "Unknown Number", StringComparison.OrdinalIgnoreCase)) &&
+                 (nodeId == 45 || nodeId == 355 || nodeId == 175 || nodeId == 176 || nodeId == 177),
+            5 => string.Equals(contactName, "Riley", StringComparison.OrdinalIgnoreCase) &&
+                 (nodeId == 57 || nodeId == 361 || nodeId == 186 || nodeId == 187 || nodeId == 188),
+            _ => false
+        };
+    }
+
+    private void TryArmOptionalParentCheckIn(string incidentKey, int optionalMomNodeId)
+    {
+        if (SaveManager.HasInstance && SaveManager.Instance.IsLoadingSavedGame)
+        {
+            return;
+        }
+
+        if (DecisionDataManager.Instance != null)
+        {
+            if (DecisionDataManager.Instance.GetIntVariable(ParentToldPrefix + incidentKey, 0) > 0 ||
+                DecisionDataManager.Instance.GetIntVariable(ParentPromptArmedPrefix + incidentKey, 0) > 0)
+            {
+                return;
+            }
+
+            DecisionDataManager.Instance.SetOrAddIntVariable(
+                ParentPromptArmedPrefix + incidentKey,
+                1,
+                $"Armed optional parent check-in for {incidentKey}");
+        }
+
+        AdvanceContactNarrativeNodeByEvent("Mom", optionalMomNodeId);
+    }
+
+    private static void MarkParentIncidentTold(string incidentKey)
+    {
+        DecisionDataManager.Instance?.SetOrAddIntVariable(
+            ParentToldPrefix + incidentKey,
+            1,
+            $"Player informed Mom about {incidentKey}");
     }
 
     public static void SetContactBlocked(string contactName, bool blocked = true)
@@ -239,6 +652,25 @@ public class MessagesManager : MonoBehaviour
                 }
             }
         }
+        else if (string.Equals(trimmed, "Unknown", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(trimmed, "Unknown Number", StringComparison.OrdinalIgnoreCase))
+        {
+            Contact unknown = GetContactByName("Unknown") ?? GetContactByName("Unknown Number");
+            if (unknown != null && !unknown.HasNewMessages())
+            {
+                if (unknown.NarrativeNode() == 49)
+                {
+                    return true;
+                }
+
+                if (DayManager.Instance != null && DayManager.Instance.GetCurrentDay() >= 4 &&
+                    DayManager.Instance.TryGetRecordedChoice(9, out DayManager.TestRoute r9) &&
+                    r9 == DayManager.TestRoute.Safe)
+                {
+                    return true;
+                }
+            }
+        }
 
         return false;
     }
@@ -268,24 +700,13 @@ public class MessagesManager : MonoBehaviour
                 8f);
         }
 
-
-        bool narrationShown = DialogueManager.Instance != null && DialogueManager.Instance.ShowNarration(
-            PlayerNameService.FormatText("End of {playerName}'s 5-Day Story. You have completed the Before You Send campaign."),
-            () => UIManager.Instance?.ShowScenarioSystem());
-        if (!narrationShown)
-        {
-            UIManager.Instance?.ShowScenarioSystem();
-        }
+        UIManager.Instance?.ShowScenarioSystem();
     }
 
-    /// <summary>
-    /// Returns the contacts belonging to the active messaging channel, sorted by most recent message timestamp.
-    /// </summary>
     public List<Contact> GetContacts()
     {
         SortContacts();
 
-        // Both apps share the visual contact list widget while keeping separate channels and histories
         List<Contact> contactsList = _contacts
             .Where(contact => contact != null && GetChannelForContact(contact.Name()) == _currentMessagingChannel)
             .ToList();
@@ -296,10 +717,7 @@ public class MessagesManager : MonoBehaviour
     {
         _currentMessagingChannel = channel;
         _currentContact = null;
-        if (_messagesUI == null)
-        {
-            _messagesUI = GetComponent<MessagesUI>() ?? FindAnyObjectByType<MessagesUI>(FindObjectsInactive.Include);
-        }
+        ResolveMessagesUI();
         _messagesUI?.RefreshContacts();
         GetPhoneStateMachine()?.UpdatePhoneBackground();
     }
@@ -309,9 +727,6 @@ public class MessagesManager : MonoBehaviour
         return _currentMessagingChannel;
     }
 
-    /// <summary>
-    /// Returns true if the player is currently looking at this contact's chat inside the phone UI.
-    /// </summary>
     public bool IsCurrentlyViewingContact(string contactName)
     {
         if (string.IsNullOrEmpty(contactName)) return false;
@@ -324,9 +739,6 @@ public class MessagesManager : MonoBehaviour
                GetChannelForContact(contactName) == _currentMessagingChannel;
     }
 
-    /// <summary>
-    /// Clears pending unread message notifications for the given contact and updates phone app badges.
-    /// </summary>
     public void MarkContactNotificationsAsRead(string contactName)
     {
         if (string.IsNullOrEmpty(contactName)) return;
@@ -339,9 +751,6 @@ public class MessagesManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Returns the number of unread notifications pending for a given contact.
-    /// </summary>
     public int GetContactUnreadCount(string contactName)
     {
         if (string.IsNullOrEmpty(contactName)) return 0;
@@ -349,9 +758,6 @@ public class MessagesManager : MonoBehaviour
         return contact != null ? contact.UnreadMessagesCount() : 0;
     }
 
-    /// <summary>
-    /// Returns total pending unread notifications across all contacts belonging to the specified channel.
-    /// </summary>
     public int GetChannelUnreadCount(MessagingChannel channel)
     {
         if (channel == MessagingChannel.Connect &&
@@ -420,17 +826,11 @@ public class MessagesManager : MonoBehaviour
             : _connectMessages;
     }
 
-    /// <summary>
-    /// Sets the current contact that the user is interacting with.
-    /// </summary>
     public void SetCurrentContact(string contactName)
     {
         _currentContact = contactName;
     }
 
-    /// <summary>
-    /// Returns the current contact that the user is interacting with.
-    /// </summary>
     public Contact GetCurrentContact()
     {
         return GetContactByName(_currentContact);
@@ -454,9 +854,6 @@ public class MessagesManager : MonoBehaviour
         return _currentContact;
     }
 
-    /// <summary>
-    /// Returns the message history for the currently selected contact.
-    /// </summary>
     public List<Message> GetCurrentContactMessages()
     {
         if (string.IsNullOrEmpty(_currentContact)) return new List<Message>();
@@ -474,9 +871,6 @@ public class MessagesManager : MonoBehaviour
         return new List<Message>();
     }
 
-    /// <summary>
-    /// Returns the stored message history for a specific contact without changing the active contact.
-    /// </summary>
     public List<Message> GetContactMessages(string contactName)
     {
         if (string.IsNullOrEmpty(contactName)) return new List<Message>();
@@ -493,10 +887,6 @@ public class MessagesManager : MonoBehaviour
         return new List<Message>();
     }
 
-    /// <summary>
-    /// Adds a message directly to a contact's history, updating timestamp and sorting contacts.
-    /// Also updates the active chat UI if this contact is currently open in the matching channel.
-    /// </summary>
     public void AddMessageToContact(string contactName, Message message)
     {
         if (string.IsNullOrEmpty(contactName) || message == null) return;
@@ -524,12 +914,8 @@ public class MessagesManager : MonoBehaviour
             GetGalleryManager()?.NotifyChatImageReceived(message.ImagePath());
         }
 
-        if (_messagesUI == null)
-        {
-            _messagesUI = GetComponent<MessagesUI>() ?? FindAnyObjectByType<MessagesUI>(FindObjectsInactive.Include);
-        }
+        ResolveMessagesUI();
 
-        // If this contact is currently open on screen in MessagesUI on the active channel, show it live
         if (_currentContact != null &&
             string.Equals(_currentContact, keyName, StringComparison.OrdinalIgnoreCase) &&
             GetChannelForContact(keyName) == _currentMessagingChannel &&
@@ -539,11 +925,6 @@ public class MessagesManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Advances a contact's narrative node as a result of a game event.
-    /// If the new node belongs to a mobile conversation and starts with an NPC message,
-    /// directly adds messages up to the first player message or narration boundary and fires a phone notification.
-    /// </summary>
     public void AdvanceContactNarrativeNodeByEvent(string contactName, int newNarrativeNodeId)
     {
         Contact contact = GetContactByName(contactName);
@@ -607,7 +988,6 @@ public class MessagesManager : MonoBehaviour
                     }
                     else
                     {
-                        // Player messages and narration lines are interactive boundaries
                         nextIndex = i;
                         break;
                     }
@@ -638,7 +1018,7 @@ public class MessagesManager : MonoBehaviour
                     ? PhoneApp.Connect
                     : PhoneApp.Messages;
 
-                if (addedCount == 1 && firstNpcMessage != null)
+                if (addedCount >= 1 && firstNpcMessage != null)
                 {
                     string rawSenderName = !string.IsNullOrEmpty(firstNpcMessage.SpeakerName())
                         ? firstNpcMessage.SpeakerName()
@@ -649,14 +1029,9 @@ public class MessagesManager : MonoBehaviour
 
                     PhoneNotificationController.Instance?.ShowNotification(notificationApp, notificationBody);
                 }
-                else if (addedCount > 1)
-                {
-                    PhoneNotificationController.Instance?.ShowNotification(notificationApp, "New unread messages");
-                }
             }
             else
             {
-                // First message is player, narration, or empty dialogue list with options
                 contact.SetCurrentMessageIndex(0);
                 bool hasMore = (dialogues != null && dialogues.Count > 0) || newNode.HasOptions();
                 contact.SetHasNewMessages(hasMore);
@@ -669,17 +1044,13 @@ public class MessagesManager : MonoBehaviour
         }
         else
         {
-            // In-person conversation
             contact.SetHasNewMessages(false);
             contact.ClearUnreadMessages();
         }
 
         SortContacts();
 
-        if (_messagesUI == null)
-        {
-            _messagesUI = GetComponent<MessagesUI>() ?? FindAnyObjectByType<MessagesUI>(FindObjectsInactive.Include);
-        }
+        ResolveMessagesUI();
         _messagesUI?.RefreshContacts();
         NotifyUnreadCountsChanged();
 
@@ -707,10 +1078,6 @@ public class MessagesManager : MonoBehaviour
         Debug.Log($"[MessagesManager] Successfully advanced contact '{contactName}' to node {resolvedNodeId} by event.");
     }
 
-    /// <summary>
-    /// Moves a contact to a completed narrative node without adding messages, unread badges, or notifications.
-    /// Used by the debug day-skipper so the following day starts from the same functional state as a played day.
-    /// </summary>
     public void SetContactNarrativeStateSilently(string contactName, int narrativeNodeId)
     {
         Contact contact = GetContactByName(contactName);
@@ -733,20 +1100,13 @@ public class MessagesManager : MonoBehaviour
 
         SortContacts();
 
-        if (_messagesUI == null)
-        {
-            _messagesUI = GetComponent<MessagesUI>() ?? FindAnyObjectByType<MessagesUI>(FindObjectsInactive.Include);
-        }
+        ResolveMessagesUI();
 
         _messagesUI?.RefreshContacts();
         NotifyUnreadCountsChanged();
         Debug.Log($"[MessagesManager] Silently set '{contactName}' to completed node {narrativeNodeId}.");
     }
 
-    /// <summary>
-    /// Clears only the Connect/social histories before rebuilding a debug day-skip snapshot.
-    /// The original SMS conversations with Mom, Dad, and Maya are preserved.
-    /// </summary>
     public void BeginTestSkipHistoryRebuild()
     {
         _connectMessages.Clear();
@@ -763,10 +1123,6 @@ public class MessagesManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Adds completed phone dialogue to a contact without animations, notifications, or narrative events.
-    /// Narration and in-person nodes are excluded because they are never chat bubbles during normal play.
-    /// </summary>
     public void AppendTestSkipHistory(string contactName, int storyDay, params int[] narrativeNodeIds)
     {
         if (string.IsNullOrWhiteSpace(contactName) || narrativeNodeIds == null) return;
@@ -871,7 +1227,7 @@ public class MessagesManager : MonoBehaviour
 
         if (node.ResponseMode() == PhoneResponseMode.FreeText && node.Options().Length > 1)
         {
-            return 1; // Neutral default
+            return 1;
         }
 
         return 0;
@@ -975,10 +1331,7 @@ public class MessagesManager : MonoBehaviour
     {
         SortContacts();
 
-        if (_messagesUI == null)
-        {
-            _messagesUI = GetComponent<MessagesUI>() ?? FindAnyObjectByType<MessagesUI>(FindObjectsInactive.Include);
-        }
+        ResolveMessagesUI();
 
         _messagesUI?.RefreshContacts();
         NotifyUnreadCountsChanged();
@@ -1018,10 +1371,6 @@ public class MessagesManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Follows any conditional entry branches (_entryBranches) defined on the target node
-    /// based on current Reputation/Safety, with cycle protection.
-    /// </summary>
     public int ResolveEntryRedirects(int startNodeId)
     {
         if (startNodeId < 0) return startNodeId;
@@ -1048,9 +1397,6 @@ public class MessagesManager : MonoBehaviour
         return currentId;
     }
 
-    /// <summary>
-    /// Resolves conditional entry redirects for the current contact and returns the resulting NarrativeNode.
-    /// </summary>
     public NarrativeNode ResolveAndGetCurrentContactNode()
     {
         Contact currentContact = GetCurrentContact();
@@ -1097,9 +1443,6 @@ public class MessagesManager : MonoBehaviour
         return false;
     }
 
-    /// <summary>
-    /// Returns true if the specified contact has at least one received message (Sender.NPC) in their channel history.
-    /// </summary>
     public bool ContactHasReceivedMessages(string contactName)
     {
         if (string.IsNullOrEmpty(contactName)) return false;
@@ -1122,10 +1465,6 @@ public class MessagesManager : MonoBehaviour
         return false;
     }
 
-    /// <summary>
-    /// Returns all active/writable contacts sorted by most recent message date.
-    /// Connect contacts are included only once Connect is installed.
-    /// </summary>
     public List<Contact> GetWritableContacts(bool onlyWithReceivedMessages = true)
     {
         SortContacts();
@@ -1156,10 +1495,6 @@ public class MessagesManager : MonoBehaviour
         return writable;
     }
 
-    /// <summary>
-    /// Generates a coherent Date timestamp strictly >= the latest recorded phone message so SortContacts()
-    /// places the updated conversation at the top of the list.
-    /// </summary>
     public Date GenerateNextMessageTimestamp()
     {
         int currentDay = DayManager.Instance != null ? Mathf.Max(1, DayManager.Instance.GetCurrentDay()) : 1;
@@ -1196,10 +1531,6 @@ public class MessagesManager : MonoBehaviour
         return candidate;
     }
 
-    /// <summary>
-    /// Opens the Messaging screen on the specified contact's conversation, switching to its channel,
-    /// loading its historical messages, and restoring any pending narrative dialogue or decision UI.
-    /// </summary>
     public void OpenContactConversation(string contactName)
     {
         if (string.IsNullOrEmpty(contactName)) return;
@@ -1207,6 +1538,7 @@ public class MessagesManager : MonoBehaviour
         Contact contact = GetContactByName(contactName);
         string resolvedName = contact != null ? contact.Name() : contactName;
 
+        CancelBackgroundNpcDelivery(resolvedName);
         _currentMessagingChannel = GetChannelForContact(resolvedName);
         SetCurrentContact(resolvedName);
         MarkContactNotificationsAsRead(resolvedName);
@@ -1221,10 +1553,7 @@ public class MessagesManager : MonoBehaviour
                     : (int)PhoneState.CONTACTS);
         }
 
-        if (_messagesUI == null)
-        {
-            _messagesUI = GetComponent<MessagesUI>() ?? FindAnyObjectByType<MessagesUI>(FindObjectsInactive.Include);
-        }
+        ResolveMessagesUI();
 
         if (_messagesUI != null)
         {
@@ -1258,10 +1587,6 @@ public class MessagesManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Returns true only when the active phone narrative node for the specified contact
-    /// explicitly requires a photo and has finished delivering its incoming messages.
-    /// </summary>
     public bool CanSendPhotoToContact(string contactName)
     {
         if (string.IsNullOrEmpty(contactName)) return false;
@@ -1281,17 +1606,11 @@ public class MessagesManager : MonoBehaviour
         return contact.CurrentMessageIndex() >= dialogueCount;
     }
 
-    /// <summary>
-    /// Returns true only when the currently active conversation explicitly requires sending a photo.
-    /// </summary>
     public bool CanSendPhotoToCurrentContact()
     {
         return CanSendPhotoToContact(_currentContact);
     }
 
-    /// <summary>
-    /// Returns true if at least one contact currently has an active phone narrative node requiring a photo.
-    /// </summary>
     public bool HasAnyContactRequiringPhoto()
     {
         if (_contacts == null) return false;
@@ -1308,10 +1627,6 @@ public class MessagesManager : MonoBehaviour
         return false;
     }
 
-    /// <summary>
-    /// Displays a random inner-thought line when the player attempts to send or attach a photo
-    /// outside a narrative node that requires one.
-    /// </summary>
     public void TriggerBlockedPhotoSendMonologue()
     {
         if (BlockedPhotoMonologues.Length == 0) return;
@@ -1334,9 +1649,6 @@ public class MessagesManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Sends an image message from the Player to the specified contact and redirects the phone UI to that conversation.
-    /// </summary>
     public void SendImageMessageToContactAndOpenChat(string contactName, string imageKey, Sprite sprite = null, string caption = "")
     {
         if (string.IsNullOrEmpty(contactName) || string.IsNullOrEmpty(imageKey))
@@ -1365,9 +1677,6 @@ public class MessagesManager : MonoBehaviour
         SendMessageToCurrentContact(imageMessage);
     }
 
-    /// <summary>
-    /// Updates the message list of the current contact with a new message.
-    /// </summary>
     public void SendMessageToCurrentContact(Message message)
     {
         if (string.IsNullOrEmpty(_currentContact) || message == null)
@@ -1391,19 +1700,13 @@ public class MessagesManager : MonoBehaviour
             contact.SetLastMessageDate(message.Timestamp());
         }
 
-        if (_messagesUI == null)
-        {
-            _messagesUI = GetComponent<MessagesUI>() ?? FindAnyObjectByType<MessagesUI>(FindObjectsInactive.Include);
-        }
+        ResolveMessagesUI();
 
         _messagesUI?.AddMessage(message);
         SortContacts();
         _messagesUI?.RefreshContacts();
     }
 
-    /// <summary>
-    /// Sorts the contacts list based on the last message date, with the most recent messages appearing first.
-    /// </summary>
     private void SortContacts()
     {
         _contacts = _contacts.OrderByDescending(val => val.LastMessageDate()).ToList();
@@ -1413,7 +1716,7 @@ public class MessagesManager : MonoBehaviour
     {
         if (_phoneStateMachine == null)
         {
-            _phoneStateMachine = FindAnyObjectByType<PhoneStateMachine>(FindObjectsInactive.Include);
+            _phoneStateMachine = PhoneStateMachine.Instance ?? FindAnyObjectByType<PhoneStateMachine>(FindObjectsInactive.Include);
         }
         return _phoneStateMachine;
     }
@@ -1431,10 +1734,7 @@ public class MessagesManager : MonoBehaviour
 
     public MessagesUI GetMessagesUI()
     {
-        if (_messagesUI == null)
-        {
-            _messagesUI = GetComponent<MessagesUI>() ?? FindAnyObjectByType<MessagesUI>(FindObjectsInactive.Include);
-        }
+        ResolveMessagesUI();
         return _messagesUI;
     }
 
@@ -1476,7 +1776,6 @@ public class MessagesManager : MonoBehaviour
             }
         }
 
-        // Ensure every contact in _contacts has an initialized entry in its channel message store
         if (_contacts != null)
         {
             foreach (Contact contact in _contacts)
@@ -1492,13 +1791,19 @@ public class MessagesManager : MonoBehaviour
         }
     }
 
-    #region Save & Load Integration
-
-    /// <summary>
-    /// Resets all contacts, active narrative nodes, and chat histories across both Phone and Connect back to JSON defaults.
-    /// </summary>
     public void ResetToInitialState()
     {
+        foreach (Coroutine c in _pendingBackgroundNpcDeliveries.Values)
+        {
+            if (c != null) StopCoroutine(c);
+        }
+        _pendingBackgroundNpcDeliveries.Clear();
+        if (_outsideChatOutcomeCoroutine != null)
+        {
+            StopCoroutine(_outsideChatOutcomeCoroutine);
+            _outsideChatOutcomeCoroutine = null;
+        }
+
         _currentContact = null;
         _currentMessagingChannel = MessagingChannel.Phone;
         _contactsMessages.Clear();
@@ -1516,17 +1821,11 @@ public class MessagesManager : MonoBehaviour
             _optionsChanger.ActiveDecisionsPanel(false);
         }
 
-        if (_messagesUI == null)
-        {
-            _messagesUI = GetComponent<MessagesUI>() ?? FindAnyObjectByType<MessagesUI>(FindObjectsInactive.Include);
-        }
+        ResolveMessagesUI();
         _messagesUI?.RefreshContacts();
         NotifyUnreadCountsChanged();
     }
 
-    /// <summary>
-    /// Exports every contact's current narrative node ID, progress index, unread state, and chat history across both channels.
-    /// </summary>
     public List<ContactNarrativeSaveData> ExportContactsSaveData()
     {
         List<ContactNarrativeSaveData> savedList = new List<ContactNarrativeSaveData>();
@@ -1560,9 +1859,6 @@ public class MessagesManager : MonoBehaviour
         return savedList;
     }
 
-    /// <summary>
-    /// Restores contacts' narrative node IDs, message indices, unread flags, and chat histories across both channels.
-    /// </summary>
     public void RestoreContactsSaveData(List<ContactNarrativeSaveData> savedContacts)
     {
         _currentContact = null;
@@ -1628,13 +1924,9 @@ public class MessagesManager : MonoBehaviour
             _optionsChanger.ActiveDecisionsPanel(false);
         }
 
-        if (_messagesUI == null)
-        {
-            _messagesUI = GetComponent<MessagesUI>() ?? FindAnyObjectByType<MessagesUI>(FindObjectsInactive.Include);
-        }
+        ResolveMessagesUI();
         _messagesUI?.RefreshContacts();
         NotifyUnreadCountsChanged();
     }
 
-    #endregion
 }

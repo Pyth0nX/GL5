@@ -3,7 +3,7 @@ using UnityEngine;
 public class NPCData : IInteractable
 {
     [SerializeField]
-    private string _characterName; // Name of the character (must match contacts.json)
+    private string _characterName;
 
     [Tooltip("Optional ambient line shown without entering the story conversation system.")]
     [SerializeField, TextArea] private string _standaloneDialogue;
@@ -136,26 +136,26 @@ public class NPCData : IInteractable
         if (ObjectivesManager.Instance != null && ObjectivesManager.Instance.GetCurrentObjective() != null)
         {
             string ev = ObjectivesManager.Instance.GetCurrentObjective().EventToListen();
-            if (ev == "SchoolClassFinished" ||
-                ev == "SchoolEncounterComplete" ||
-                ev == "Day1_GoToSchool")
+            if (ev == GameEvents.SchoolClassFinished ||
+                ev == GameEvents.SchoolEncounterComplete ||
+                ev == GameEvents.GoToSchool)
             {
                 return false;
             }
 
-            if (ev == "Day1_ComebackHome" ||
+            if (ev == GameEvents.ComebackHome ||
                 ev == "D1_StudentConnectOverheard" ||
                 ev == "D1_StudentConnectConversationComplete" ||
                 ev == "D1_ConnectDownloaded" ||
-                ev == "D1_Profile_End" ||
-                ev == "D3_Lunch_End" ||
+                ev == GameEvents.D1ProfileEnd ||
+                ev == GameEvents.D3LunchEnd ||
                 ev == "D4_ClassMessage_End")
             {
                 return true;
             }
         }
         else if (ObjectivesManager.Instance != null &&
-                 string.Equals(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, "School", System.StringComparison.OrdinalIgnoreCase))
+                 string.Equals(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, GameScenes.School, System.StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
@@ -195,10 +195,10 @@ public class NPCData : IInteractable
 
         if (string.IsNullOrWhiteSpace(_standaloneDialogue) &&
             _disableEvents != null &&
-            _disableEvents.Contains("SchoolEncounterComplete") &&
+            _disableEvents.Contains(GameEvents.SchoolEncounterComplete) &&
             ObjectivesManager.Instance != null &&
             ObjectivesManager.Instance.GetCurrentObjective() != null &&
-            ObjectivesManager.Instance.GetCurrentObjective().EventToListen() == "SchoolEncounterComplete")
+            ObjectivesManager.Instance.GetCurrentObjective().EventToListen() == GameEvents.SchoolEncounterComplete)
         {
             _canInteract = true;
             UpdateHoveredOutlineColor();
@@ -225,6 +225,56 @@ public class NPCData : IInteractable
             { 153, new[] { 229, 265, 301, 335 } },
         };
 
+    private static readonly System.Collections.Generic.Dictionary<int, int> Day3DeletedPostNodeTable =
+        new System.Collections.Generic.Dictionary<int, int>
+        {
+            { 100, 388 },
+            { 103, 391 },
+            { 110, 394 },
+            { 113, 397 },
+            { 120, 400 },
+            { 123, 403 },
+            { 130, 406 },
+            { 133, 409 },
+            { 140, 412 },
+            { 143, 415 },
+            { 150, 418 },
+            { 153, 421 },
+        };
+
+    internal static bool DidPlayerDeleteDay2Post()
+    {
+        if (DayManager.Instance != null &&
+            DayManager.Instance.TryGetRecordedChoice(5, out DayManager.TestRoute route) &&
+            route == DayManager.TestRoute.Neutral)
+        {
+            return true;
+        }
+
+        if (DecisionDataManager.Instance != null)
+        {
+            if (DecisionDataManager.Instance.TryGetIntVariable("Scenario_Choice_5", out int choice5) &&
+                choice5 == (int)DayManager.TestRoute.Neutral)
+            {
+                return true;
+            }
+
+            if (DecisionDataManager.Instance.TryGetIntVariable("Scenario_Node_24", out int node24Option) &&
+                node24Option == 1)
+            {
+                return true;
+            }
+
+            if (DecisionDataManager.Instance.TryGetIntVariable("Scenario_NodeNext_24", out int node24Next) &&
+                node24Next == 26)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static int ResolveDayAdjustedNodeId(int baseNodeId)
     {
         if (baseNodeId < 100 || baseNodeId > 159)
@@ -236,6 +286,16 @@ public class NPCData : IInteractable
         if (currentDay < 2)
         {
             return baseNodeId;
+        }
+
+        if (currentDay == 3 &&
+            DidPlayerDeleteDay2Post() &&
+            Day3DeletedPostNodeTable.TryGetValue(baseNodeId, out int deletedPostNode))
+        {
+            if (MessagesManager.Instance == null || MessagesManager.Instance.GetNarrativeNode(deletedPostNode) != null)
+            {
+                return deletedPostNode;
+            }
         }
 
         int dayIndex = Mathf.Clamp(currentDay, 2, 5) - 2;
@@ -316,10 +376,10 @@ public class NPCData : IInteractable
                 }
             }
 
-            EventBus.Instance.Subscribe("SchoolClassFinished", OnSchoolClassFinished);
-            EventBus.Instance.Subscribe("Conversation_Ended", HandleConversationEnded);
-            EventBus.Instance.Subscribe("NextDay", OnDayReset);
-            EventBus.Instance.Subscribe("Day1_GoToSchool", OnDayReset);
+            EventBus.Instance.Subscribe(GameEvents.SchoolClassFinished, OnSchoolClassFinished);
+            EventBus.Instance.Subscribe(GameEvents.ConversationEnded, HandleConversationEnded);
+            EventBus.Instance.Subscribe(GameEvents.NextDay, OnDayReset);
+            EventBus.Instance.Subscribe(GameEvents.GoToSchool, OnDayReset);
             EventBus.Instance.Subscribe("Start_Day1", OnDayReset);
             EventBus.Instance.Subscribe("Start_Day2", OnDayReset);
             EventBus.Instance.Subscribe("Start_Day3", OnDayReset);
@@ -365,12 +425,12 @@ public class NPCData : IInteractable
 
         if (string.IsNullOrWhiteSpace(_standaloneDialogue) &&
             _disableEvents != null &&
-            _disableEvents.Contains("SchoolEncounterComplete") &&
+            _disableEvents.Contains(GameEvents.SchoolEncounterComplete) &&
             ObjectivesManager.Instance != null)
         {
             Objective currentObj = ObjectivesManager.Instance.GetCurrentObjective();
             bool awaitingSchoolEncounter = currentObj != null &&
-                currentObj.EventToListen() == "SchoolEncounterComplete";
+                currentObj.EventToListen() == GameEvents.SchoolEncounterComplete;
             if (!awaitingSchoolEncounter)
             {
                 _canInteract = false;
@@ -406,10 +466,10 @@ public class NPCData : IInteractable
                     if (!string.IsNullOrEmpty(ev)) EventBus.Instance.Unsubscribe(ev, DisableInteraction);
                 }
             }
-            EventBus.Instance.Unsubscribe("SchoolClassFinished", OnSchoolClassFinished);
-            EventBus.Instance.Unsubscribe("Conversation_Ended", HandleConversationEnded);
-            EventBus.Instance.Unsubscribe("NextDay", OnDayReset);
-            EventBus.Instance.Unsubscribe("Day1_GoToSchool", OnDayReset);
+            EventBus.Instance.Unsubscribe(GameEvents.SchoolClassFinished, OnSchoolClassFinished);
+            EventBus.Instance.Unsubscribe(GameEvents.ConversationEnded, HandleConversationEnded);
+            EventBus.Instance.Unsubscribe(GameEvents.NextDay, OnDayReset);
+            EventBus.Instance.Unsubscribe(GameEvents.GoToSchool, OnDayReset);
             EventBus.Instance.Unsubscribe("Start_Day1", OnDayReset);
             EventBus.Instance.Unsubscribe("Start_Day2", OnDayReset);
             EventBus.Instance.Unsubscribe("Start_Day3", OnDayReset);
@@ -443,7 +503,7 @@ public class NPCData : IInteractable
                     2f);
             }
 
-            PlayerStateMachine playerState = FindAnyObjectByType<PlayerStateMachine>();
+            PlayerStateMachine playerState = PlayerStateMachine.Instance ?? FindAnyObjectByType<PlayerStateMachine>();
             if (playerState != null && playerState.GetCurrentState() == PlayerState.Interacting)
             {
                 playerState.ChangeState(PlayerState.Idle);
@@ -493,7 +553,7 @@ public class NPCData : IInteractable
                         2f);
                 }
 
-                PlayerStateMachine playerState = FindAnyObjectByType<PlayerStateMachine>();
+                PlayerStateMachine playerState = PlayerStateMachine.Instance ?? FindAnyObjectByType<PlayerStateMachine>();
                 if (playerState != null && playerState.GetCurrentState() == PlayerState.Interacting)
                 {
                     playerState.ChangeState(PlayerState.Idle);
@@ -539,7 +599,7 @@ public class NPCData : IInteractable
             UIManager.Instance.ChangeState((int)UIState.DEFAULT);
         }
 
-        PlayerStateMachine playerState = FindAnyObjectByType<PlayerStateMachine>();
+        PlayerStateMachine playerState = PlayerStateMachine.Instance ?? FindAnyObjectByType<PlayerStateMachine>();
         if (playerState != null)
         {
             playerState.ChangeState(PlayerState.Idle);

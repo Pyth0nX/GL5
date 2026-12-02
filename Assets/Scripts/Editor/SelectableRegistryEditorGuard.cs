@@ -5,10 +5,6 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Keeps UnityEngine.UI.Selectable's static registry consistent across Editor assembly reloads,
-/// Play Mode transitions, scene loads, and Prefab Stage open/close events.
-/// </summary>
 [InitializeOnLoad]
 public static class SelectableRegistryEditorGuard
 {

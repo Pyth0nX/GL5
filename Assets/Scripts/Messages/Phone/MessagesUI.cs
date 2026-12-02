@@ -81,7 +81,7 @@ public class MessagesUI : MonoBehaviour
     private static readonly Dictionary<Sprite, Sprite> _slicedBubbleSpritesCache = new Dictionary<Sprite, Sprite>();
     private static Sprite _circleMaskSprite;
 
-    private const string DefaultProfileSpritePath = "_PhoneUIImages/DefaultProfilePicture.png";
+    private const string DefaultProfileSpritePath = "Sprites/Phone/Messaging/DefaultProfilePicture.png";
     private Image _contactAvatarHeader;
 
     public bool IsAnimating => _isAnimating || _pendingMessages.Count > 0;
@@ -123,7 +123,6 @@ public class MessagesUI : MonoBehaviour
     {
         if (quickGalleryButton == null && messagesContainer != null)
         {
-            // Search MessagesScreen hierarchy for a button with QuickGalleryButton or named QuickGalleryButton / AttachPhotoButton
             Transform screenRoot = messagesContainer;
             while (screenRoot.parent != null && screenRoot.name != "MessagesScreen")
             {
@@ -160,9 +159,6 @@ public class MessagesUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Opens the Gallery app in Quick Select Mode to attach and send a photo to the current contact.
-    /// </summary>
     public void OpenQuickGalleryForCurrentContact()
     {
         if (MessagesManager.Instance == null || !MessagesManager.Instance.CanSendPhotoToCurrentContact())
@@ -195,7 +191,6 @@ public class MessagesUI : MonoBehaviour
             return;
         }
 
-        // 1. Search up the parent chain of messagesContainer to find ContactInfo/ContactName
         if (messagesContainer != null)
         {
             Transform current = messagesContainer;
@@ -216,7 +211,6 @@ public class MessagesUI : MonoBehaviour
             }
         }
 
-        // 2. Fallback search across scene objects
         if (contactNameHeader == null)
         {
             TextMeshProUGUI[] allTexts = Resources.FindObjectsOfTypeAll<TextMeshProUGUI>();
@@ -243,9 +237,6 @@ public class MessagesUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Set the contact name text and circular profile avatar in ContactInfo.
-    /// </summary>
     public void SetContactName(string contactName)
     {
         EnsureContactNameHeader();
@@ -256,9 +247,6 @@ public class MessagesUI : MonoBehaviour
         UpdateContactHeaderAvatar(contactName);
     }
 
-    /// <summary>
-    /// Update the contact name header and circular avatar using the current contact from MessagesManager.
-    /// </summary>
     public void UpdateContactNameHeader(string contactName = null)
     {
         EnsureContactNameHeader();
@@ -290,9 +278,6 @@ public class MessagesUI : MonoBehaviour
         InstantiateContact(contact);
     }
 
-    /// <summary>
-    /// Refresh the contacts list in the UI
-    /// </summary>
     public void RefreshContacts()
     {
         if (contactListContainer == null) return;
@@ -320,17 +305,14 @@ public class MessagesUI : MonoBehaviour
 
     public Sprite GetLunaNormalSelfieSprite()
     {
-        return lunaNormalSelfie != null ? lunaNormalSelfie : LoadSprite("SiD/Luna/LunaNormalSelfie1.png");
+        return lunaNormalSelfie != null ? lunaNormalSelfie : LoadSprite("Sprites/Phone/Gallery/LunaNormalSelfie1.png");
     }
 
     public Sprite GetLunaFlirtSelfieSprite()
     {
-        return lunaFlirtSelfie != null ? lunaFlirtSelfie : LoadSprite("SiD/Luna/LunaFlirtSelfie1.png");
+        return lunaFlirtSelfie != null ? lunaFlirtSelfie : LoadSprite("Sprites/Phone/Gallery/LunaFlirtSelfie1.png");
     }
 
-    /// <summary>
-    /// Create UI elements for each contact in the contact list container.
-    /// </summary>
     private void CreateContacts()
     {
         if (MessagesManager.Instance == null || contactListContainer == null) return;
@@ -379,7 +361,7 @@ public class MessagesUI : MonoBehaviour
         }
 
         int unreadCount = contact.UnreadMessagesCount();
-        Sprite badgeSprite = notificationBadgeSprite != null ? notificationBadgeSprite : LoadSprite("Hilmir/UI/Notifications.png");
+        Sprite badgeSprite = notificationBadgeSprite != null ? notificationBadgeSprite : LoadSprite("Sprites/Phone/System/Notifications.png");
         TMP_FontAsset fontAsset = contactNameText != null ? contactNameText.font : null;
 
         ApplyNotificationBadge(
@@ -432,9 +414,6 @@ public class MessagesUI : MonoBehaviour
         return LoadSprite(DefaultProfileSpritePath);
     }
 
-    /// <summary>
-    /// Resolves a contact's profile sprite from per-contact Inspector overrides, _contactImagePath, or DefaultProfilePicture.
-    /// </summary>
     public Sprite ResolveContactProfileSprite(Contact contact)
     {
         if (contact != null)
@@ -465,9 +444,6 @@ public class MessagesUI : MonoBehaviour
         return GetDefaultProfileSprite();
     }
 
-    /// <summary>
-    /// Creates or updates a circular profile avatar inside a ContactButton instance and offsets its label cleanly.
-    /// </summary>
     public static void ApplyCircularAvatarToContactButton(GameObject contactButtonGO, Sprite resolvedSprite)
     {
         if (contactButtonGO == null) return;
@@ -502,10 +478,6 @@ public class MessagesUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Clips any profile sprite into a smooth circle using a cached procedural circular Mask,
-    /// defaulting to aspect-fill ("cover" / EnvelopeParent) cropping like real social apps.
-    /// </summary>
     public static void ApplyCircularAvatar(RectTransform containerRect, Sprite avatarSprite, Color backdropColor, bool coverCrop = true)
     {
         if (containerRect == null) return;
@@ -663,17 +635,11 @@ public class MessagesUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Formats notification badge text ("1".."9" or "+9" when >= 10).
-    /// </summary>
     public static string FormatNotificationCount(int count)
     {
         return count >= 10 ? "+9" : count.ToString();
     }
 
-    /// <summary>
-    /// Creates or updates a red notification circle with centered counter text on any UI container.
-    /// </summary>
     public static void ApplyNotificationBadge(
         Transform parent,
         int unreadCount,
@@ -729,7 +695,7 @@ public class MessagesUI : MonoBehaviour
         Image badgeImage = badgeGO.GetComponent<Image>();
         if (badgeSprite == null)
         {
-            badgeSprite = LoadSprite("Hilmir/UI/Notifications.png");
+            badgeSprite = LoadSprite("Sprites/Phone/System/Notifications.png");
         }
         if (badgeSprite != null)
         {
@@ -774,9 +740,6 @@ public class MessagesUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Create all messages related to the current contact (historical load without animation)
-    /// </summary>
     public void CreateMessages()
     {
         StopAnimationQueue();
@@ -801,9 +764,6 @@ public class MessagesUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Destroy all message UI elements in the messages container.
-    /// </summary>
     private void ClearMessages()
     {
         if (messagesContainer == null) return;
@@ -820,9 +780,6 @@ public class MessagesUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Add a newly sent message to the conversation with typing animations and autoscroll.
-    /// </summary>
     public void AddMessage(Message message)
     {
         _pendingMessages.Enqueue(message);
@@ -863,13 +820,13 @@ public class MessagesUI : MonoBehaviour
         string content = message.Content();
         if (string.Equals(content, LunaFlirtSelfieToken, StringComparison.Ordinal))
         {
-            sprite = lunaFlirtSelfie != null ? lunaFlirtSelfie : LoadSprite("SiD/Luna/LunaFlirtSelfie1.png");
+            sprite = lunaFlirtSelfie != null ? lunaFlirtSelfie : LoadSprite("Sprites/Phone/Gallery/LunaFlirtSelfie1.png");
             return sprite != null;
         }
 
         if (string.Equals(content, LunaNormalSelfieToken, StringComparison.Ordinal))
         {
-            sprite = lunaNormalSelfie != null ? lunaNormalSelfie : LoadSprite("SiD/Luna/LunaNormalSelfie1.png");
+            sprite = lunaNormalSelfie != null ? lunaNormalSelfie : LoadSprite("Sprites/Phone/Gallery/LunaNormalSelfie1.png");
             return sprite != null;
         }
 
@@ -921,7 +878,6 @@ public class MessagesUI : MonoBehaviour
 
             if (message.Sender() == Sender.NPC)
             {
-                // 1. Create the image message upfront with photo HIDDEN and bubble in compact typing size (48x28)
                 ApplyImageMessageDimensions(messageGO, message, sprite, availableWidth, showPhoto: false, ignoreCaption: isSelfieToken);
                 RefreshLayoutAndScroll();
 
@@ -949,7 +905,6 @@ public class MessagesUI : MonoBehaviour
                     yield return null;
                 }
 
-                // 2. Typing animation finished: activate the image first
                 Image photoImage = null;
                 Image[] allImages = messageGO.GetComponentsInChildren<Image>(true);
                 foreach (var img in allImages)
@@ -967,13 +922,11 @@ public class MessagesUI : MonoBehaviour
                     if (cg != null) cg.alpha = 1f;
                 }
 
-                // 3. Resize bubble to image dimensions after activating it
                 ApplyImageMessageDimensions(messageGO, message, sprite, availableWidth, showPhoto: true, ignoreCaption: isSelfieToken);
                 RefreshLayoutAndScroll();
             }
             else
             {
-                // Player sent image: immediately visible on the right
                 ApplyImageMessageDimensions(messageGO, message, sprite, availableWidth, showPhoto: true, ignoreCaption: isSelfieToken);
                 RefreshLayoutAndScroll();
                 yield return new WaitForSeconds(0.1f);
@@ -989,7 +942,6 @@ public class MessagesUI : MonoBehaviour
 
             if (message.Sender() == Sender.NPC)
             {
-                // NPC typing animation: display '.' -> '..' -> '...' before showing the full message
                 ApplyMessageDimensions(messageGO, "...", message.Sender(), availableWidth);
                 if (messageText != null)
                 {
@@ -1024,7 +976,6 @@ public class MessagesUI : MonoBehaviour
                     yield return null;
                 }
 
-                // Reveal complete message and resize bubble
                 if (messageText != null)
                 {
                     messageText.text = fullContent;
@@ -1034,7 +985,6 @@ public class MessagesUI : MonoBehaviour
             }
             else
             {
-                // Player message: typewriter effect letter by letter
                 ApplyMessageDimensions(messageGO, fullContent, message.Sender(), availableWidth);
                 RefreshLayoutAndScroll();
 
@@ -1165,7 +1115,6 @@ public class MessagesUI : MonoBehaviour
         float padding = 8f;
         float minBubbleWidth = 40f;
 
-        // 1. Locate components
         Image bubbleImage = null;
         Image[] allImages = messageGO.GetComponentsInChildren<Image>(true);
         Image photoImage = null;
@@ -1187,7 +1136,6 @@ public class MessagesUI : MonoBehaviour
             bubbleImage = allImages[0];
         }
 
-        // Create Photo under Bubble if it doesn't exist yet
         if (photoImage == null && bubbleImage != null)
         {
             GameObject photoGO = new GameObject("Photo", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
@@ -1218,7 +1166,6 @@ public class MessagesUI : MonoBehaviour
         string caption = ignoreCaption ? string.Empty : PlayerNameService.FormatText(message.Content());
         bool hasCaption = !string.IsNullOrEmpty(caption);
 
-        // 2. Compute dimensions
         float bubbleWidth;
         float bubbleHeight;
 
@@ -1305,7 +1252,6 @@ public class MessagesUI : MonoBehaviour
             }
         }
 
-        // 3. Position Bubble inside the row
         if (bubbleImage != null)
         {
             RectTransform bubbleRect = bubbleImage.rectTransform;
@@ -1322,7 +1268,6 @@ public class MessagesUI : MonoBehaviour
             ApplyBubbleSprite(bubbleImage, isPlayer);
         }
 
-        // 4. Configure Message Row LayoutElement
         RectTransform messageRect = messageGO.GetComponent<RectTransform>();
         if (messageRect != null)
         {
@@ -1360,8 +1305,8 @@ public class MessagesUI : MonoBehaviour
         if (selectedSprite == null)
         {
             string fallbackPath = isConnect
-                ? (isPlayer ? "Hilmir/UI/Player-Connect.png" : "Hilmir/UI/NPC-Connect.png")
-                : (isPlayer ? "Hilmir/UI/Player-Messages.png" : "Hilmir/UI/NPC-Messages.png");
+                ? (isPlayer ? "Sprites/Phone/Messaging/Player-Connect.png" : "Sprites/Phone/Messaging/NPC-Connect.png")
+                : (isPlayer ? "Sprites/Phone/Messaging/Player-Messages.png" : "Sprites/Phone/Messaging/NPC-Messages.png");
             selectedSprite = LoadSprite(fallbackPath);
         }
 
@@ -1415,18 +1360,12 @@ public class MessagesUI : MonoBehaviour
         return sliced;
     }
 
-    /// <summary>
-    /// Registers an in-memory Sprite directly in the cache so image messages using Inspector Sprites resolve immediately.
-    /// </summary>
     public static void RegisterSpriteInCache(string key, Sprite sprite)
     {
         if (string.IsNullOrEmpty(key) || sprite == null) return;
         _loadedSpritesCache[key] = sprite;
     }
 
-    /// <summary>
-    /// Loads a sprite from Resources, StreamingAssets, or project-relative file paths with caching.
-    /// </summary>
     public static Sprite LoadSprite(string path)
     {
         if (string.IsNullOrEmpty(path)) return null;
@@ -1438,10 +1377,8 @@ public class MessagesUI : MonoBehaviour
 
         Sprite loadedSprite = null;
 
-        // 1. Try Resources.Load directly
         loadedSprite = Resources.Load<Sprite>(path);
 
-        // 2. Try Resources.Load without file extension
         if (loadedSprite == null)
         {
             string ext = System.IO.Path.GetExtension(path);
@@ -1454,7 +1391,6 @@ public class MessagesUI : MonoBehaviour
             }
         }
 
-        // 3. Try File System (StreamingAssets, project-relative, dataPath, or absolute)
         if (loadedSprite == null)
         {
             string fullPath = path;
@@ -1670,9 +1606,6 @@ public class MessagesUI : MonoBehaviour
         return false;
     }
 
-    /// <summary>
-    /// Legacy compatibility method
-    /// </summary>
     public void InstantiateMessage(Message message)
     {
         AddMessage(message);

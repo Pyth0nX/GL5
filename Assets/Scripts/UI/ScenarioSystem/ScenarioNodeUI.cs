@@ -4,18 +4,11 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>
-/// Generates and caches clean procedural UI sprites (9-sliced rounded rectangles and triangular arrowheads)
-/// so the ScenarioSystem flowchart renders crisply without external texture dependencies.
-/// </summary>
 public static class ScenarioProceduralSprites
 {
     private static Sprite _roundedRectSprite;
     private static Sprite _triangleArrowSprite;
 
-    /// <summary>
-    /// Returns a 9-sliced rounded rectangle sprite with smooth anti-aliased corners.
-    /// </summary>
     public static Sprite GetRoundedRectSprite()
     {
         if (_roundedRectSprite != null)
@@ -70,9 +63,6 @@ public static class ScenarioProceduralSprites
         return _roundedRectSprite;
     }
 
-    /// <summary>
-    /// Returns a right-pointing filled triangle sprite used for directed connection arrowheads.
-    /// </summary>
     public static Sprite GetTriangleArrowSprite()
     {
         if (_triangleArrowSprite != null)
@@ -117,9 +107,6 @@ public static class ScenarioProceduralSprites
     }
 }
 
-/// <summary>
-/// Centralized color tokens for the ScenarioSystem flowchart, arrows, node states, and modals.
-/// </summary>
 public static class ScenarioVisualTheme
 {
     public static readonly Color CurrentRunDecisionFill = new Color(0.18f, 0.34f, 0.38f, 1f);
@@ -161,9 +148,6 @@ public static class ScenarioVisualTheme
     }
 }
 
-/// <summary>
-/// Shared procedural UI builders for rounded cards, modal backdrops, and action buttons in ScenarioSystem.
-/// </summary>
 public static class ScenarioUiFactory
 {
     public static RectTransform ConfigureFullScreenBackdrop(
@@ -277,10 +261,6 @@ public static class ScenarioUiFactory
     }
 }
 
-/// <summary>
-/// Represents a single interactive decision or ending node inside the ScenarioSystem XY flowchart.
-/// Supports hover highlighting, click-to-open detail inspection, and drag/scroll pass-through for XY navigation.
-/// </summary>
 public class ScenarioNodeUI : MonoBehaviour,
     IPointerEnterHandler,
     IPointerExitHandler,
@@ -321,9 +301,6 @@ public class ScenarioNodeUI : MonoBehaviour,
     public RectTransform RectTransform => _rectTransform != null ? _rectTransform : (_rectTransform = GetComponent<RectTransform>());
     public ScenarioOptionNodeData NodeData => _nodeData;
 
-    /// <summary>
-    /// Binds internal UI component references when instantiating or building the node hierarchy.
-    /// </summary>
     public void ConfigureReferences(
         RectTransform rectTransform,
         Image backgroundImage,
@@ -336,9 +313,6 @@ public class ScenarioNodeUI : MonoBehaviour,
         _labelText = labelText;
     }
 
-    /// <summary>
-    /// Populates the node with decision or ending data, resolves custom or procedural sprites, and registers callbacks.
-    /// </summary>
     public void Initialize(
         ScenarioOptionNodeData data,
         Action<ScenarioNodeUI> onHoverEnter,
@@ -359,7 +333,6 @@ public class ScenarioNodeUI : MonoBehaviour,
         if (_labelText == null) _labelText = GetComponentInChildren<TextMeshProUGUI>(true);
         _parentScrollRect = GetComponentInParent<ScrollRect>();
 
-        // Resolve normal sprite: per-node customSprite -> fallbackCustomSprite -> _customNormalSprite -> procedural
         Sprite selectedSprite = data != null && data.customSprite != null
             ? data.customSprite
             : (fallbackCustomSprite != null ? fallbackCustomSprite : _customNormalSprite);
@@ -554,10 +527,6 @@ public class ScenarioNodeUI : MonoBehaviour,
         }
     }
 
-    /// <summary>
-    /// Computes the world-space intersection on this node's perimeter toward a target world position
-    /// so 2D angled branches connect crisply to any edge (left, right, top, bottom).
-    /// </summary>
     public Vector3 GetPerimeterConnectionWorldPoint(Vector3 towardWorldPoint)
     {
         Rect r = RectTransform.rect;
@@ -579,9 +548,6 @@ public class ScenarioNodeUI : MonoBehaviour,
         return RectTransform.TransformPoint(new Vector3(localEdge.x, localEdge.y, 0f));
     }
 
-    /// <summary>
-    /// Returns the world-space anchor point on the left side of this node where incoming arrows terminate.
-    /// </summary>
     public Vector3 GetLeftConnectionWorldPoint(float verticalOffsetNormalized = 0f)
     {
         Rect r = RectTransform.rect;
@@ -589,9 +555,6 @@ public class ScenarioNodeUI : MonoBehaviour,
         return RectTransform.TransformPoint(localPoint);
     }
 
-    /// <summary>
-    /// Returns the world-space anchor point on the right side of this node where outgoing arrows originate.
-    /// </summary>
     public Vector3 GetRightConnectionWorldPoint(float verticalOffsetNormalized = 0f)
     {
         Rect r = RectTransform.rect;

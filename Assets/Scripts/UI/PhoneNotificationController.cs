@@ -6,10 +6,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Identifies applications that can dispatch notifications to the phone.
-/// Extend this enum as new apps are created in the future.
-/// </summary>
 public enum PhoneApp
 {
     Messages,
@@ -18,7 +14,8 @@ public enum PhoneApp
     Calendar,
     Bank,
     Social,
-    Connect
+    Connect,
+    AppStore
 }
 
 [Serializable]
@@ -27,22 +24,25 @@ public class NotificationData
     public string AppName;
     public string Message;
     public Sprite AppIcon;
-    public float Duration = 3.5f;
+    public float Duration = 4.0f;
+    [NonSerialized] public int EnqueuedFrame;
 
-    public NotificationData(string appName, string message, Sprite appIcon = null, float duration = 3.5f)
+    public NotificationData(string appName, string message, Sprite appIcon = null, float duration = 4.0f)
     {
         AppName = appName;
         Message = message;
         AppIcon = appIcon;
         Duration = duration;
+        EnqueuedFrame = Time.frameCount;
     }
 
-    public NotificationData(PhoneApp app, string message, Sprite appIcon = null, float duration = 3.5f)
+    public NotificationData(PhoneApp app, string message, Sprite appIcon = null, float duration = 4.0f)
     {
         AppName = app.ToString();
         Message = message;
         AppIcon = appIcon;
         Duration = duration;
+        EnqueuedFrame = Time.frameCount;
     }
 }
 
@@ -54,10 +54,6 @@ public class AppNotificationConfig
     public Sprite AppIcon;
 }
 
-/// <summary>
-/// Manages the on-screen Phone Notifications banner.
-/// Scalable to support notifications from any present or future app.
-/// </summary>
 public class PhoneNotificationController : MonoBehaviour
 {
     private static PhoneNotificationController _instance;
@@ -70,7 +66,6 @@ public class PhoneNotificationController : MonoBehaviour
                 _instance = FindAnyObjectByType<PhoneNotificationController>();
                 if (_instance == null)
                 {
-                    // Search in loaded scene objects (including inactive)
                     GameObject notifGO = GameObject.Find("PhoneNotifications");
                     if (notifGO == null)
                     {
@@ -112,22 +107,23 @@ public class PhoneNotificationController : MonoBehaviour
     [SerializeField] private RectTransform _panelRect;
 
     [Header("Animation Settings")]
-    [SerializeField] private float _stayDuration = 2.0f;
+    [SerializeField] private float _stayDuration = 4.0f;
     [SerializeField] private float _slideDuration = 0.45f;
     [SerializeField] private float _slideDistance = 600f;
     [SerializeField] private Ease _slideInEase = Ease.OutCubic;
     [SerializeField] private Ease _slideOutEase = Ease.InCubic;
-    [SerializeField] private float _defaultDisplayDuration = 2.0f;
+    [SerializeField] private float _defaultDisplayDuration = 4.0f;
 
     [Header("Audio")]
     [SerializeField] private AudioSource _audioSource;
     [SerializeField] private AudioClip _notificationSound;
 
-    [Header("App Configurations (Scalability)")]
+    [Header("App Configurations")]
     [SerializeField] private List<AppNotificationConfig> _appConfigs = new List<AppNotificationConfig>
     {
         new AppNotificationConfig { App = PhoneApp.Messages, DisplayName = "Messages" },
-        new AppNotificationConfig { App = PhoneApp.Connect, DisplayName = "Connect" }
+        new AppNotificationConfig { App = PhoneApp.Connect, DisplayName = "Connect" },
+        new AppNotificationConfig { App = PhoneApp.AppStore, DisplayName = "App Store" }
     };
 
     [Tooltip("Summary text displayed when multiple notifications for the same app arrive together.")]
@@ -162,7 +158,7 @@ public class PhoneNotificationController : MonoBehaviour
     {
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Subscribe<NotificationData>("ShowPhoneNotification", ShowNotification);
+            EventBus.Instance.Subscribe<NotificationData>(GameEvents.ShowPhoneNotification, ShowNotification);
         }
     }
 
@@ -201,7 +197,7 @@ public class PhoneNotificationController : MonoBehaviour
         }
         if (EventBus.Instance != null)
         {
-            EventBus.Instance.Unsubscribe<NotificationData>("ShowPhoneNotification", ShowNotification);
+            EventBus.Instance.Unsubscribe<NotificationData>(GameEvents.ShowPhoneNotification, ShowNotification);
         }
         if (_instance == this)
         {
@@ -252,7 +248,7 @@ public class PhoneNotificationController : MonoBehaviour
         if (canvas != null)
         {
             canvas.overrideSorting = true;
-            canvas.sortingOrder = 50; // Draw on top of other HUD/UI elements
+            canvas.sortingOrder = 95;
         }
 
         if (_notificationMessageText != null)
@@ -311,19 +307,16 @@ public class PhoneNotificationController : MonoBehaviour
         _onScreenPosition = _panelRect.anchoredPosition;
         _offScreenPosition = _onScreenPosition + new Vector2(_slideDistance, 0f);
 
-        // Start hidden offscreen to the right
         _panelRect.anchoredPosition = _offScreenPosition;
         _canvasGroup.alpha = 0f;
         _canvasGroup.blocksRaycasts = false;
         _canvasGroup.interactable = false;
     }
 
-    #region Public API
-
     public void ShowNotification(PhoneApp app, string message, Sprite appIcon = null, float duration = -1f)
     {
         string appName = GetAppDisplayName(app);
-        Sprite icon = appIcon != null ? appIcon : GetDefaultAppIcon(app);
+        Sprite icon = appIcon != null ? appIcon : (app == PhoneApp.Connect ? null : GetDefaultAppIcon(app));
         float dur = duration > 0f ? duration : _stayDuration;
         ShowNotification(new NotificationData(appName, message, icon, dur));
     }
@@ -342,31 +335,29 @@ public class PhoneNotificationController : MonoBehaviour
 
         InitializeComponents();
 
-        // Coalesce with currently visible notification for the same app
-        if (_activeNotification != null &&
-            _isActiveNotificationVisible &&
-            string.Equals(_activeNotification.AppName, data.AppName, StringComparison.OrdinalIgnoreCase))
+        if (!gameObject.activeSelf)
         {
-            _activeNotification.Message = _multipleMessagesText;
-            if (_notificationMessageText != null)
-            {
-                _notificationMessageText.text = TruncateMessageToFit(_notificationMessageText, _multipleMessagesText);
-            }
-            return;
+            gameObject.SetActive(true);
         }
 
-        // Coalesce with any queued notification for the same app (e.g. multiple contacts updated in one batch)
-        for (int i = 0; i < _notificationQueue.Count; i++)
+        // Only coalesce same-frame batch updates for Messages (e.g. Start_Day1 updating Dad, Mom, Maya).
+        // Other apps (such as App Store download completions) always show their individual notifications.
+        if (string.Equals(data.AppName, "Messages", StringComparison.OrdinalIgnoreCase))
         {
-            NotificationData queued = _notificationQueue[i];
-            if (queued != null && string.Equals(queued.AppName, data.AppName, StringComparison.OrdinalIgnoreCase))
+            for (int i = 0; i < _notificationQueue.Count; i++)
             {
-                queued.Message = _multipleMessagesText;
-                if (queued.AppIcon == null && data.AppIcon != null)
+                NotificationData queued = _notificationQueue[i];
+                if (queued != null &&
+                    queued.EnqueuedFrame == data.EnqueuedFrame &&
+                    string.Equals(queued.AppName, data.AppName, StringComparison.OrdinalIgnoreCase))
                 {
-                    queued.AppIcon = data.AppIcon;
+                    queued.Message = _multipleMessagesText;
+                    if (queued.AppIcon == null && data.AppIcon != null)
+                    {
+                        queued.AppIcon = data.AppIcon;
+                    }
+                    return;
                 }
-                return;
             }
         }
 
@@ -378,9 +369,6 @@ public class PhoneNotificationController : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Clears all pending queued notifications and hides any active notification banner immediately.
-    /// </summary>
     public void ClearAllNotifications()
     {
         _notificationQueue.Clear();
@@ -409,11 +397,8 @@ public class PhoneNotificationController : MonoBehaviour
         }
     }
 
-    #endregion
-
     private IEnumerator ProcessNotificationQueue()
     {
-        // Allow same-frame batch updates (e.g. Start_Day1 updating Dad, Mom, Maya) to coalesce before sliding in
         yield return null;
 
         while (_notificationQueue.Count > 0)
@@ -439,13 +424,11 @@ public class PhoneNotificationController : MonoBehaviour
 
     private IEnumerator DisplayNotification(NotificationData data)
     {
-        // 1. Set AppName
         if (_appNameText != null)
         {
             _appNameText.text = data.AppName;
         }
 
-        // 2. Set AppLogo
         if (_appLogoImage != null)
         {
             Sprite icon = data.AppIcon != null ? data.AppIcon : GetDefaultAppIconByName(data.AppName);
@@ -456,17 +439,14 @@ public class PhoneNotificationController : MonoBehaviour
             }
         }
 
-        // 3. Set Notification Message: write only the portion that fits within bounds
         if (_notificationMessageText != null)
         {
             string fittingText = TruncateMessageToFit(_notificationMessageText, data.Message);
             _notificationMessageText.text = fittingText;
         }
 
-        // 4. Play audio (if assigned)
         PlayNotificationSound();
 
-        // 5. Setup initial position for slide-in from right
         if (_panelRect != null)
         {
             _panelRect.DOKill();
@@ -478,7 +458,6 @@ public class PhoneNotificationController : MonoBehaviour
         _canvasGroup.blocksRaycasts = true;
         _isActiveNotificationVisible = true;
 
-        // 6. Slide In: appear moving from the right into the current position
         if (_panelRect != null)
         {
             _panelRect.DOAnchorPos(_onScreenPosition, _slideDuration).SetEase(_slideInEase);
@@ -486,13 +465,11 @@ public class PhoneNotificationController : MonoBehaviour
 
         yield return new WaitForSeconds(_slideDuration);
 
-        // 7. Stay visible for 2 seconds (or configured duration) in its final position
         float displayTime = data.Duration > 0f ? data.Duration : _stayDuration;
         yield return new WaitForSeconds(displayTime);
 
         _isActiveNotificationVisible = false;
 
-        // 8. Slide Out: hide moving back towards the right
         if (_panelRect != null)
         {
             _panelRect.DOAnchorPos(_offScreenPosition, _slideDuration).SetEase(_slideOutEase);
@@ -500,15 +477,10 @@ public class PhoneNotificationController : MonoBehaviour
 
         yield return new WaitForSeconds(_slideDuration);
 
-        // 9. Fully hidden
         _canvasGroup.alpha = 0f;
         _canvasGroup.blocksRaycasts = false;
     }
 
-    /// <summary>
-    /// Calculates how many characters physically fit inside the notification text bounds,
-    /// returning only the part that fits followed by ellipsis if truncated.
-    /// </summary>
     public string TruncateMessageToFit(TMP_Text textComponent, string rawMessage)
     {
         if (string.IsNullOrEmpty(rawMessage)) return "";
@@ -553,24 +525,40 @@ public class PhoneNotificationController : MonoBehaviour
 
     private string GetAppDisplayName(PhoneApp app)
     {
-        if (_appConfigs == null) return app.ToString();
-        var config = _appConfigs.Find(c => c.App == app);
-        return config != null && !string.IsNullOrWhiteSpace(config.DisplayName)
-            ? config.DisplayName
-            : app.ToString();
+        var config = _appConfigs != null ? _appConfigs.Find(c => c.App == app) : null;
+        if (config != null && !string.IsNullOrWhiteSpace(config.DisplayName))
+        {
+            return config.DisplayName;
+        }
+
+        if (app == PhoneApp.AppStore)
+        {
+            return "App Store";
+        }
+
+        return app.ToString();
     }
 
     private Sprite GetDefaultAppIcon(PhoneApp app)
     {
+        if (app == PhoneApp.Connect)
+        {
+            Sprite dynamicConnectIcon = PhoneStateMachine.ResolveConnectIconForCurrentReputation();
+            if (dynamicConnectIcon != null)
+            {
+                return dynamicConnectIcon;
+            }
+        }
+
         var config = _appConfigs != null ? _appConfigs.Find(c => c.App == app) : null;
         if (config != null && config.AppIcon != null)
         {
             return config.AppIcon;
         }
 
-        if (app == PhoneApp.Connect)
+        if (app == PhoneApp.AppStore)
         {
-            return MessagesUI.LoadSprite("_PhoneUIImages/ConenctSocialMedia.png");
+            return MessagesUI.LoadSprite("Sprites/Phone/System/App-Store.png");
         }
 
         return null;
@@ -578,6 +566,15 @@ public class PhoneNotificationController : MonoBehaviour
 
     private Sprite GetDefaultAppIconByName(string appName)
     {
+        if (string.Equals(appName, "Connect", StringComparison.OrdinalIgnoreCase))
+        {
+            Sprite dynamicConnectIcon = PhoneStateMachine.ResolveConnectIconForCurrentReputation();
+            if (dynamicConnectIcon != null)
+            {
+                return dynamicConnectIcon;
+            }
+        }
+
         if (_appConfigs != null)
         {
             var config = _appConfigs.Find(c => string.Equals(c.DisplayName, appName, StringComparison.OrdinalIgnoreCase)
@@ -588,9 +585,10 @@ public class PhoneNotificationController : MonoBehaviour
             }
         }
 
-        if (string.Equals(appName, "Connect", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(appName, "App Store", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(appName, "AppStore", StringComparison.OrdinalIgnoreCase))
         {
-            return MessagesUI.LoadSprite("_PhoneUIImages/ConenctSocialMedia.png");
+            return MessagesUI.LoadSprite("Sprites/Phone/System/App-Store.png");
         }
 
         return null;

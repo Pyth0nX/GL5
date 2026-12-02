@@ -6,12 +6,6 @@ using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>
-/// Reusable, high-performance UI component for pointer hover and navigation feedback.
-/// Supports smooth scale punch (inner viewport or whole element), procedural border highlight
-/// (SolidInside, SolidOutside, CornerBrackets), color tinting, click feedback, and audio.
-/// Fully compatible with both StartScreen app buttons and GalleryPhotoItem thumbnails.
-/// </summary>
 [DisallowMultipleComponent]
 public class UIHoverFeedback : MonoBehaviour,
     IPointerEnterHandler,
@@ -26,7 +20,7 @@ public class UIHoverFeedback : MonoBehaviour,
         SolidInside = 0,
         SolidOutside = 1,
         CornerBrackets = 2,
-        Solid = 0 // Backward-compatible alias
+        Solid = 0
     }
 
     [Header("1. Settings Override")]
@@ -118,12 +112,9 @@ public class UIHoverFeedback : MonoBehaviour,
     private Coroutine _scaleCoroutine;
     private Coroutine _colorCoroutine;
 
-    // Procedural border segments
     private RectTransform _borderContainer;
     private CanvasGroup _borderCanvasGroup;
     private readonly List<Image> _borderSegments = new List<Image>(8);
-
-    #region Public Properties
 
     public bool OverrideGlobalSettings
     {
@@ -228,10 +219,6 @@ public class UIHoverFeedback : MonoBehaviour,
 
     public RectTransform TargetScaleTransform => _targetScaleTransform;
 
-    #endregion
-
-    #region Unity Lifecycle
-
     private void Awake()
     {
         CaptureInitialState();
@@ -305,13 +292,6 @@ public class UIHoverFeedback : MonoBehaviour,
         }
     }
 
-    #endregion
-
-    #region Gallery Compatibility Methods
-
-    /// <summary>
-    /// Explicitly designates the transform to scale on hover (e.g. PhotoViewport).
-    /// </summary>
     public void SetScaleTarget(RectTransform target)
     {
         _targetScaleTransform = target;
@@ -322,9 +302,6 @@ public class UIHoverFeedback : MonoBehaviour,
         }
     }
 
-    /// <summary>
-    /// Injects global style settings from GalleryManager unless _overrideGlobalSettings is enabled.
-    /// </summary>
     public void ApplyStyleFromManager(
         Color color,
         float thickness,
@@ -353,9 +330,6 @@ public class UIHoverFeedback : MonoBehaviour,
         }
     }
 
-    /// <summary>
-    /// Injects global style settings from GalleryManager using UIHoverFeedback.BorderStyle.
-    /// </summary>
     public void ApplyStyleFromManager(
         Color color,
         float thickness,
@@ -384,9 +358,6 @@ public class UIHoverFeedback : MonoBehaviour,
         }
     }
 
-    /// <summary>
-    /// Instantly snaps highlight state on or off without animation transitions.
-    /// </summary>
     public void SetHighlightedImmediate(bool highlighted)
     {
         _isHovered = highlighted;
@@ -418,9 +389,6 @@ public class UIHoverFeedback : MonoBehaviour,
         }
     }
 
-    /// <summary>
-    /// Updates the resting color used by hover tint transitions without overwriting custom toggle colors when idle.
-    /// </summary>
     public void SetBaseColor(Color color)
     {
         CaptureInitialState();
@@ -481,10 +449,6 @@ public class UIHoverFeedback : MonoBehaviour,
     {
         _borderFadeDuration = Mathf.Max(0.01f, duration);
     }
-
-    #endregion
-
-    #region State Capture and Reset
 
     private void CaptureInitialState()
     {
@@ -549,10 +513,6 @@ public class UIHoverFeedback : MonoBehaviour,
         }
     }
 
-    #endregion
-
-    #region Pointer & Selection Handlers
-
     public void OnPointerEnter(PointerEventData eventData)
     {
         _isHovered = true;
@@ -597,7 +557,6 @@ public class UIHoverFeedback : MonoBehaviour,
 
         if (_isHovered)
         {
-            // Scale feedback
             if (_enableScale && _targetScaleTransform != null)
             {
                 float mult = _isPressed ? _pressedScaleMultiplier : _hoverScaleMultiplier;
@@ -609,7 +568,6 @@ public class UIHoverFeedback : MonoBehaviour,
                 StartScaleAnimation(target, _scaleDuration);
             }
 
-            // Border feedback
             if (_enableBorder)
             {
                 EnsureBorderStructure();
@@ -620,13 +578,11 @@ public class UIHoverFeedback : MonoBehaviour,
                 }
             }
 
-            // Color tint feedback
             if (_enableColorTint && _targetGraphic != null)
             {
                 StartColorAnimation(_hoverTintColor, _colorFadeDuration);
             }
 
-            // Audio feedback
             if (_enableHoverSound && _hoverSoundClip != null && !_isPressed)
             {
                 PlayHoverAudio();
@@ -636,19 +592,16 @@ public class UIHoverFeedback : MonoBehaviour,
         }
         else
         {
-            // Reset scale
             if (_enableScale && _targetScaleTransform != null)
             {
                 StartScaleAnimation(_initialScale, _scaleDuration);
             }
 
-            // Reset border
             if (_enableBorder)
             {
                 _targetAlpha = 0f;
             }
 
-            // Reset color
             if (_enableColorTint && _targetGraphic != null)
             {
                 StartColorAnimation(_initialColor, _colorFadeDuration);
@@ -657,10 +610,6 @@ public class UIHoverFeedback : MonoBehaviour,
             _onHoverExit?.Invoke();
         }
     }
-
-    #endregion
-
-    #region Scale Animation
 
     private void StartScaleAnimation(Vector3 targetScale, float duration)
     {
@@ -695,10 +644,6 @@ public class UIHoverFeedback : MonoBehaviour,
         _targetScaleTransform.localScale = targetScale;
         _scaleCoroutine = null;
     }
-
-    #endregion
-
-    #region Border Generation & Layout
 
     private void EnsureBorderStructure()
     {
@@ -796,7 +741,6 @@ public class UIHoverFeedback : MonoBehaviour,
             _borderSegments[i].gameObject.SetActive(i < 4);
         }
 
-        // Top
         RectTransform top = _borderSegments[0].rectTransform;
         top.anchorMin = new Vector2(0f, 1f);
         top.anchorMax = new Vector2(1f, 1f);
@@ -804,7 +748,6 @@ public class UIHoverFeedback : MonoBehaviour,
         top.offsetMin = new Vector2(-offsetOutward, offsetOutward - thickness);
         top.offsetMax = new Vector2(offsetOutward, offsetOutward);
 
-        // Bottom
         RectTransform bottom = _borderSegments[1].rectTransform;
         bottom.anchorMin = new Vector2(0f, 0f);
         bottom.anchorMax = new Vector2(1f, 0f);
@@ -812,7 +755,6 @@ public class UIHoverFeedback : MonoBehaviour,
         bottom.offsetMin = new Vector2(-offsetOutward, -offsetOutward);
         bottom.offsetMax = new Vector2(offsetOutward, -offsetOutward + thickness);
 
-        // Left
         RectTransform left = _borderSegments[2].rectTransform;
         left.anchorMin = new Vector2(0f, 0f);
         left.anchorMax = new Vector2(0f, 1f);
@@ -820,7 +762,6 @@ public class UIHoverFeedback : MonoBehaviour,
         left.offsetMin = new Vector2(-offsetOutward, -offsetOutward + thickness);
         left.offsetMax = new Vector2(-offsetOutward + thickness, offsetOutward - thickness);
 
-        // Right
         RectTransform right = _borderSegments[3].rectTransform;
         right.anchorMin = new Vector2(1f, 0f);
         right.anchorMax = new Vector2(1f, 1f);
@@ -844,19 +785,15 @@ public class UIHoverFeedback : MonoBehaviour,
             _borderSegments[i].gameObject.SetActive(true);
         }
 
-        // Top-Left
         SetAnchoredBox(_borderSegments[0].rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(armX, thickness));
         SetAnchoredBox(_borderSegments[1].rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -thickness), new Vector2(thickness, innerArmY));
 
-        // Top-Right
         SetAnchoredBox(_borderSegments[2].rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(armX, thickness));
         SetAnchoredBox(_borderSegments[3].rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -thickness), new Vector2(thickness, innerArmY));
 
-        // Bottom-Left
         SetAnchoredBox(_borderSegments[4].rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(armX, thickness));
         SetAnchoredBox(_borderSegments[5].rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, thickness), new Vector2(thickness, innerArmY));
 
-        // Bottom-Right
         SetAnchoredBox(_borderSegments[6].rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(armX, thickness));
         SetAnchoredBox(_borderSegments[7].rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0f, thickness), new Vector2(thickness, innerArmY));
     }
@@ -880,10 +817,6 @@ public class UIHoverFeedback : MonoBehaviour,
             }
         }
     }
-
-    #endregion
-
-    #region Color Tint Animation
 
     private void StartColorAnimation(Color targetColor, float duration)
     {
@@ -918,10 +851,6 @@ public class UIHoverFeedback : MonoBehaviour,
         _colorCoroutine = null;
     }
 
-    #endregion
-
-    #region Audio Feedback
-
     private void PlayHoverAudio()
     {
         if (_audioSource != null && _hoverSoundClip != null)
@@ -934,5 +863,4 @@ public class UIHoverFeedback : MonoBehaviour,
         }
     }
 
-    #endregion
 }

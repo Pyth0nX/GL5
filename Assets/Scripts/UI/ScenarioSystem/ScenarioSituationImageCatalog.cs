@@ -2,10 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Maps a NarrativeNode ID (and optional option index) to a situation illustration shown
-/// on the left panel of the 70% ScenarioSystem node detail modal.
-/// </summary>
 [Serializable]
 public class ScenarioSituationImageEntry
 {
@@ -22,10 +18,6 @@ public class ScenarioSituationImageEntry
     public Sprite situationImage;
 }
 
-/// <summary>
-/// ScriptableObject catalog for assigning situation illustrations to ScenarioSystem nodes.
-/// Create via Assets -> Create -> Before You Send -> Scenario Situation Image Catalog.
-/// </summary>
 [CreateAssetMenu(
     fileName = "ScenarioSituationImageCatalog",
     menuName = "Before You Send/Scenario Situation Image Catalog")]
@@ -34,18 +26,11 @@ public class ScenarioSituationImageCatalog : ScriptableObject
     [Tooltip("Entries mapping scenario decision nodes and endings to representative illustrations.")]
     public List<ScenarioSituationImageEntry> entries = new List<ScenarioSituationImageEntry>();
 
-    /// <summary>
-    /// Resolves a sprite for the given narrativeNodeId and optionIndex from this catalog.
-    /// Exact (nodeId, optionIndex) matches take priority over situation-wide (nodeId, -1) entries.
-    /// </summary>
     public Sprite ResolveImage(int narrativeNodeId, int optionIndex)
     {
         return ResolveFromEntries(entries, narrativeNodeId, optionIndex);
     }
 
-    /// <summary>
-    /// Shared lookup helper usable by both ScenarioSituationImageCatalog assets and inline lists.
-    /// </summary>
     public static Sprite ResolveFromEntries(
         IReadOnlyList<ScenarioSituationImageEntry> entryList,
         int narrativeNodeId,
@@ -79,10 +64,6 @@ public class ScenarioSituationImageCatalog : ScriptableObject
         return situationWideMatch;
     }
 
-    /// <summary>
-    /// Fallback loader checking Resources/ScenarioImages/Node_{id}_Opt_{idx}.png and Node_{id}.png.
-    /// Lets designers drop images in Resources/ScenarioImages/ with zero Inspector wiring required.
-    /// </summary>
     public static Sprite ResolveFallbackFromResources(int narrativeNodeId, int optionIndex)
     {
         if (optionIndex >= 0)

@@ -4,11 +4,6 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Reduces CPU/GPU load caused by high-poly skinned characters (e.g. multiple VRoid NPCs)
-/// without reducing mesh vertices or causing visual chopping/clipping during fast camera pans.
-/// Scales SkinnedMeshRenderer shadow/probe flags according to the active QualitySettings level (Low, Medium, High).
-/// </summary>
 [DisallowMultipleComponent]
 public class CharacterPerformanceOptimizer : MonoBehaviour
 {
@@ -51,17 +46,11 @@ public class CharacterPerformanceOptimizer : MonoBehaviour
         RefreshAndApply(QualitySettings.GetQualityLevel());
     }
 
-    /// <summary>
-    /// Handles quality level switches triggered by GraphicsSettingsManager.
-    /// </summary>
     public void HandleQualityChanged(int qualityIndex)
     {
         RefreshAndApply(qualityIndex);
     }
 
-    /// <summary>
-    /// Rescans active scene characters and applies CPU/rendering optimizations for the given quality tier.
-    /// </summary>
     public void RefreshAndApply(int qualityIndex)
     {
         RebuildSceneCaches();
@@ -162,21 +151,18 @@ public class CharacterPerformanceOptimizer : MonoBehaviour
 
             if (qualityIndex <= 0)
             {
-                // Low: skip shadow submission and reflection probe CPU culling
                 smr.shadowCastingMode = ShadowCastingMode.Off;
                 smr.reflectionProbeUsage = ReflectionProbeUsage.Off;
                 smr.quality = SkinQuality.Auto;
             }
             else if (qualityIndex == 1)
             {
-                // Medium: single-probe lookup and skip shadow casting on inner Face submeshes
                 smr.reflectionProbeUsage = ReflectionProbeUsage.Simple;
                 smr.shadowCastingMode = item.IsFaceMesh ? ShadowCastingMode.Off : item.OriginalShadowCastingMode;
                 smr.quality = SkinQuality.Auto;
             }
             else
             {
-                // High: blended probes and full character shadows
                 smr.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
                 smr.shadowCastingMode = item.OriginalShadowCastingMode;
                 smr.quality = SkinQuality.Auto;
