@@ -247,18 +247,24 @@ public partial class SaveManager : MonoBehaviour
 
         try
         {
-            string filePath = GetSaveFilePath(slotIndex);
-            string directory = Path.GetDirectoryName(filePath);
+            string json = JsonUtility.ToJson(saveData, true);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            string storageLocation = GetWebGLSaveKey(slotIndex);
+            PlayerPrefs.SetString(storageLocation, json);
+            PlayerPrefs.Save();
+#else
+            string storageLocation = GetSaveFilePath(slotIndex);
+            string directory = Path.GetDirectoryName(storageLocation);
             if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
             {
                 Directory.CreateDirectory(directory);
             }
 
-            string json = JsonUtility.ToJson(saveData, true);
-            File.WriteAllText(filePath, json, Encoding.UTF8);
+            File.WriteAllText(storageLocation, json, Encoding.UTF8);
+#endif
 
             _activeSlotIndex = slotIndex;
-            Debug.Log($"[SaveManager] Saved slot {slotIndex} to '{filePath}' (Scene: {saveData.sceneName}, Objective: '{saveData.currentObjective}').");
+            Debug.Log($"[SaveManager] Saved slot {slotIndex} to '{storageLocation}' (Scene: {saveData.sceneName}, Objective: '{saveData.currentObjective}').");
             OnSlotSaved?.Invoke(slotIndex);
         }
         catch (Exception ex)
@@ -363,14 +369,24 @@ public partial class SaveManager : MonoBehaviour
             return;
         }
 
-        string filePath = GetSaveFilePath(slotIndex);
         try
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            string key = GetWebGLSaveKey(slotIndex);
+            if (PlayerPrefs.HasKey(key))
+            {
+                PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+                Debug.Log($"[SaveManager] Deleted WebGL save for slot {slotIndex} ('{key}').");
+            }
+#else
+            string filePath = GetSaveFilePath(slotIndex);
             if (File.Exists(filePath))
             {
                 File.Delete(filePath);
                 Debug.Log($"[SaveManager] Deleted save file for slot {slotIndex} ('{filePath}').");
             }
+#endif
         }
         catch (Exception ex)
         {
@@ -424,6 +440,11 @@ public partial class SaveManager : MonoBehaviour
     public string GetSaveFilePath(int slotIndex)
     {
         return Path.Combine(Application.persistentDataPath, $"{_saveFilePrefix}{slotIndex}.json");
+    }
+
+    private string GetWebGLSaveKey(int slotIndex)
+    {
+        return $"BeforeYouSend_{_saveFilePrefix}{slotIndex}";
     }
 
     public bool IsValidSlotIndex(int slotIndex)

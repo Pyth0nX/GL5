@@ -143,6 +143,7 @@ public class MessagesManager : MonoBehaviour
     [ContextMenu("Narrative Nodes: Save Inspector to JSON")]
     private void ExportInspectorNarrativeNodesToJson()
     {
+#if UNITY_EDITOR
         if (_inspectorNarrativeNodes == null || _inspectorNarrativeNodes.Count == 0)
         {
             Debug.LogWarning("[MessagesManager] '_inspectorNarrativeNodes' is empty. Import from JSON first before saving.");
@@ -158,6 +159,9 @@ public class MessagesManager : MonoBehaviour
         string json = JsonUtility.ToJson(wrapper, true);
         System.IO.File.WriteAllText(path, json);
         Debug.Log($"[MessagesManager] Saved {_inspectorNarrativeNodes.Count} narrative nodes to '{path}'.");
+#else
+        Debug.LogWarning("[MessagesManager] Exporting JSON to StreamingAssets is only supported in the Unity Editor.");
+#endif
     }
 
     private MessagesUI ResolveMessagesUI()

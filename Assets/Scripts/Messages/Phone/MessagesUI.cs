@@ -1410,21 +1410,37 @@ public class MessagesUI : MonoBehaviour
         }
 
         Sprite loadedSprite = null;
+        string normalized = path.Replace('\\', '/').TrimStart('/');
+        string ext = System.IO.Path.GetExtension(normalized);
+        string dir = System.IO.Path.GetDirectoryName(normalized) ?? "";
+        string nameWithoutExt = System.IO.Path.GetFileNameWithoutExtension(normalized);
+        string pathNoExt = !string.IsNullOrEmpty(ext)
+            ? System.IO.Path.Combine(dir, nameWithoutExt).Replace('\\', '/')
+            : normalized;
 
-        loadedSprite = Resources.Load<Sprite>(path);
+        loadedSprite = Resources.Load<Sprite>(normalized);
+
+        if (loadedSprite == null && !string.Equals(pathNoExt, normalized, StringComparison.Ordinal))
+        {
+            loadedSprite = Resources.Load<Sprite>(pathNoExt);
+        }
 
         if (loadedSprite == null)
         {
-            string ext = System.IO.Path.GetExtension(path);
-            if (!string.IsNullOrEmpty(ext))
-            {
-                string dir = System.IO.Path.GetDirectoryName(path) ?? "";
-                string nameWithoutExt = System.IO.Path.GetFileNameWithoutExtension(path);
-                string pathNoExt = System.IO.Path.Combine(dir, nameWithoutExt).Replace('\\', '/');
-                loadedSprite = Resources.Load<Sprite>(pathNoExt);
-            }
+            loadedSprite = Resources.Load<Sprite>($"WebGLSprites/{pathNoExt}");
         }
 
+        if (loadedSprite == null && !string.IsNullOrEmpty(nameWithoutExt))
+        {
+            loadedSprite = Resources.Load<Sprite>($"WebGLSprites/{nameWithoutExt}");
+        }
+
+        if (loadedSprite == null && !string.IsNullOrEmpty(nameWithoutExt))
+        {
+            loadedSprite = Resources.Load<Sprite>($"WebGLSprites/Images/{nameWithoutExt}");
+        }
+
+#if !UNITY_WEBGL || UNITY_EDITOR
         if (loadedSprite == null)
         {
             string fullPath = path;
@@ -1480,6 +1496,7 @@ public class MessagesUI : MonoBehaviour
                 }
             }
         }
+#endif
 
         if (loadedSprite != null)
         {

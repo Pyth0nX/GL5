@@ -378,6 +378,7 @@ public class UIManager : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
+#if !UNITY_WEBGL || UNITY_EDITOR
         if (gameObject.activeInHierarchy)
         {
             if (_relockMouseCoroutine != null)
@@ -386,6 +387,7 @@ public class UIManager : MonoBehaviour
             }
             _relockMouseCoroutine = StartCoroutine(RelockMouseAfterEscapeCoroutine());
         }
+#endif
     }
 
     public void UnlockMouse()
@@ -438,7 +440,7 @@ public class UIManager : MonoBehaviour
         _relockMouseCoroutine = null;
     }
 
-    private bool CanKeepMouseLocked()
+    public bool CanKeepMouseLocked()
     {
         if (_currentState != UIState.DEFAULT) return false;
         if (DebugCampaignPanelUI.Instance != null && DebugCampaignPanelUI.Instance.IsOpen) return false;

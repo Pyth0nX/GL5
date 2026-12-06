@@ -742,6 +742,29 @@ public partial class SaveManager
 
     private GameSaveData ReadSaveFileFromDisk(int slotIndex)
     {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        string key = GetWebGLSaveKey(slotIndex);
+        if (!PlayerPrefs.HasKey(key))
+        {
+            return null;
+        }
+
+        try
+        {
+            string json = PlayerPrefs.GetString(key, string.Empty);
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return null;
+            }
+
+            return JsonUtility.FromJson<GameSaveData>(json);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[SaveManager] Failed to parse WebGL save '{key}': {ex.Message}");
+            return null;
+        }
+#else
         string filePath = GetSaveFilePath(slotIndex);
         if (!File.Exists(filePath))
         {
@@ -763,6 +786,7 @@ public partial class SaveManager
             Debug.LogWarning($"[SaveManager] Failed to parse save file '{filePath}': {ex.Message}");
             return null;
         }
+#endif
     }
 
     private bool IsGameplayScene(string sceneName)

@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
@@ -108,6 +109,17 @@ public class PlayerController : MonoBehaviour
         {
             ClearHoveredInteractable();
             return;
+        }
+
+        if (Cursor.lockState != CursorLockMode.Locked &&
+            UIManager.Instance != null &&
+            UIManager.Instance.CanKeepMouseLocked() &&
+            Mouse.current != null &&
+            Mouse.current.leftButton.wasPressedThisFrame &&
+            (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
         }
 
         LookAround();

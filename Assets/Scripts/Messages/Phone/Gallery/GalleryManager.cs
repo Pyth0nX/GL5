@@ -523,6 +523,9 @@ public partial class GalleryManager : MonoBehaviour
 
         if (_autoLoadStreamingAssetsImages)
         {
+            bool loadedAnyFromDisk = false;
+
+#if !UNITY_WEBGL || UNITY_EDITOR
             string imagesDir = Path.Combine(Application.streamingAssetsPath, "Images");
             if (Directory.Exists(imagesDir))
             {
@@ -558,6 +561,41 @@ public partial class GalleryManager : MonoBehaviour
                             unlocked: true);
                         newPhoto.ResolveSprite();
                         _photos.Add(newPhoto);
+                        loadedAnyFromDisk = true;
+                    }
+                }
+            }
+#endif
+
+            if (!loadedAnyFromDisk)
+            {
+                Sprite[] bundledImages = Resources.LoadAll<Sprite>("WebGLSprites/Images");
+                if (bundledImages != null && bundledImages.Length > 0)
+                {
+                    Array.Sort(bundledImages, (a, b) => string.Compare(
+                        a != null ? a.name : string.Empty,
+                        b != null ? b.name : string.Empty,
+                        StringComparison.OrdinalIgnoreCase));
+
+                    for (int i = 0; i < bundledImages.Length; i++)
+                    {
+                        Sprite bundledSprite = bundledImages[i];
+                        if (bundledSprite == null || string.IsNullOrEmpty(bundledSprite.name))
+                        {
+                            continue;
+                        }
+
+                        string relativePath = $"Images/{bundledSprite.name}.png";
+                        if (!ContainsPhotoWithPathOrKey(relativePath))
+                        {
+                            GalleryPhotoData newPhoto = new GalleryPhotoData(
+                                id: bundledSprite.name,
+                                title: bundledSprite.name,
+                                imagePath: relativePath,
+                                sprite: bundledSprite,
+                                unlocked: true);
+                            _photos.Add(newPhoto);
+                        }
                     }
                 }
             }

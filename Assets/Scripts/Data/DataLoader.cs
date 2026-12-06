@@ -4,16 +4,33 @@ using System.IO;
 
 public class DataLoader
 {
+    private static string ReadJsonText(string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return null;
+        }
+
+#if !UNITY_WEBGL || UNITY_EDITOR
+        string path = Path.Combine(Application.streamingAssetsPath, fileName);
+        if (File.Exists(path))
+        {
+            return File.ReadAllText(path);
+        }
+#endif
+
+        string nameNoExt = Path.GetFileNameWithoutExtension(fileName);
+        TextAsset asset = Resources.Load<TextAsset>($"GameData/{nameNoExt}");
+        return asset != null ? asset.text : null;
+    }
+
     public static List<Contact> LoadContacts(string fileName)
     {
-        string path = Path.Combine(Application.streamingAssetsPath, fileName);
-
-        if (!File.Exists(path))
+        string json = ReadJsonText(fileName);
+        if (string.IsNullOrWhiteSpace(json))
         {
             return new List<Contact>();
         }
-
-        string json = File.ReadAllText(path);
 
         ContactListWrapper wrapper = JsonUtility.FromJson<ContactListWrapper>(json);
 
@@ -22,28 +39,24 @@ public class DataLoader
 
     public static List<ContactPhoneMessages> LoadPhoneMessages(string fileName)
     {
-        string path = Path.Combine(Application.streamingAssetsPath, fileName);
-
-        if (!File.Exists(path))
+        string json = ReadJsonText(fileName);
+        if (string.IsNullOrWhiteSpace(json))
         {
             return new List<ContactPhoneMessages>();
         }
 
-        string json = File.ReadAllText(path);
         PhoneMessageListWrapper wrapper = JsonUtility.FromJson<PhoneMessageListWrapper>(json);
         return wrapper != null ? wrapper.contactPhoneMessages : new List<ContactPhoneMessages>();
     }
 
     public static List<NarrativeNode> LoadNarrativeNodes(string fileName)
     {
-        string path = Path.Combine(Application.streamingAssetsPath, fileName);
-
-        if (!File.Exists(path))
+        string json = ReadJsonText(fileName);
+        if (string.IsNullOrWhiteSpace(json))
         {
             return new List<NarrativeNode>();
         }
 
-        string json = File.ReadAllText(path);
         NarrativeNodeListWrapper wrapper = JsonUtility.FromJson<NarrativeNodeListWrapper>(json);
         List<NarrativeNode> nodes = wrapper != null && wrapper.narrativeNodes != null
             ? wrapper.narrativeNodes
@@ -106,14 +119,12 @@ public class DataLoader
 
     public static List<Objective> LoadObjectives(string fileName)
     {
-        string path = Path.Combine(Application.streamingAssetsPath, fileName);
-
-        if (!File.Exists(path))
+        string json = ReadJsonText(fileName);
+        if (string.IsNullOrWhiteSpace(json))
         {
             return new List<Objective>();
         }
 
-        string json = File.ReadAllText(path);
         ObjectiveListWrapper wrapper = JsonUtility.FromJson<ObjectiveListWrapper>(json);
         return wrapper != null ? wrapper.objectives : new List<Objective>();
     }
